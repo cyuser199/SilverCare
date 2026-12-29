@@ -1,0 +1,31 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.16)
+
+2026-12-29 17:34:55.171 INFO  [main] c.s.a.AppointmentApplication - Starting AppointmentApplication v0.1.0 using Java 21.0.9 with PID 5304 (C:\Users\86137\WorkBuddy\2026-12-29-16-59-47\SilverCare\appointment\target\appointment-0.1.0.jar started by wuyusen in C:\Users\86137\WorkBuddy\2026-12-29-16-59-47\SilverCare\appointment)
+2026-12-29 17:34:55.175 INFO  [main] c.s.a.AppointmentApplication - No active profile set, falling back to 1 default profile: "default"
+2026-12-29 17:34:56.884 INFO  [main] o.s.b.w.e.tomcat.TomcatWebServer - Tomcat initialized with port 18088 (http)
+2026-12-29 17:34:56.910 INFO  [main] o.a.catalina.core.StandardService - Starting service [Tomcat]
+2026-12-29 17:34:56.910 INFO  [main] o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-12-29 17:34:56.960 INFO  [main] o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-12-29 17:34:56.961 INFO  [main] o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 1698 ms
+2026-12-29 17:34:57.167 INFO  [main] com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+2026-12-29 17:34:57.541 INFO  [main] com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:silvercare_appointment user=SA
+2026-12-29 17:34:57.547 INFO  [main] com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+2026-12-29 17:34:58.746 INFO  [main] o.s.b.w.e.tomcat.TomcatWebServer - Tomcat started on port 18088 (http) with context path '/'
+2026-12-29 17:34:58.769 INFO  [main] c.s.a.AppointmentApplication - Started AppointmentApplication in 4.321 seconds (process running for 5.004)
+2026-12-29 17:34:58.861 INFO  [http-nio-127.0.0.1-18088-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-29 17:34:58.861 INFO  [http-nio-127.0.0.1-18088-exec-1] o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-12-29 17:34:58.862 INFO  [http-nio-127.0.0.1-18088-exec-1] o.s.web.servlet.DispatcherServlet - Completed initialization in 1 ms
+2026-12-29 17:34:58.925 INFO  [main] c.s.a.service.MockDataService - 模拟数据已重置，基准日期 2026-12-29，号源时段 51 个
+2026-12-29 17:34:59.631 INFO  [http-nio-127.0.0.1-18088-exec-3] c.s.a.service.MockDataService - 模拟数据已重置，基准日期 2026-12-29，号源时段 51 个
+2026-12-29 17:34:59.979 INFO  [http-nio-127.0.0.1-18088-exec-8] c.s.a.service.AppointmentService - 确认编号重复提交，回放首次办理结果：appointmentNo=APT-20261229-0001
+2026-12-29 17:35:00.092 INFO  [http-nio-127.0.0.1-18088-exec-6] c.s.a.service.AppointmentService - 改期成功：appointmentNo=APT-20261229-0002，D001-20261230-01 -> D001-20261230-03
+2026-12-29 17:35:00.109 INFO  [http-nio-127.0.0.1-18088-exec-7] c.s.a.service.AppointmentService - 取消成功：appointmentNo=APT-20261229-0002，号源 D001-20261230-03 余量恢复为 4
+2026-12-29 17:35:00.132 INFO  [http-nio-127.0.0.1-18088-exec-10] c.s.a.service.AppointmentService - 取消成功：appointmentNo=APT-20261229-0001，号源 D004-20261231-02 余量恢复为 4
