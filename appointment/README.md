@@ -10,7 +10,7 @@
 ```bash
 cd appointment
 
-# 1. 运行全部测试（48 条用例：接口/集成测试，含并发与幂等用例）
+# 1. 运行全部测试（50 条用例：接口/集成测试，含并发与幂等用例）
 mvn -B test
 # 无外网时加 -o 离线构建；需要镜像时加 -s /path/to/settings.xml（使用阿里云 Maven 镜像）
 
@@ -88,7 +88,7 @@ appointment/
 │   └── service/       AppointmentService、SlotQueryService、AgentToolService、MockDataService…
 ├── src/main/resources/
 │   ├── application.yml  schema.sql  agent-tools.json  seed/mock-data.json
-├── src/test/java/.../api/   5 个测试类（48 条用例）
+├── src/test/java/.../api/   5 个测试类（50 条用例）
 ├── scripts/           test_case_catalog.json、build_test_record.py、api_demo.py、diagrams/
 └── docs/              第二章设计文档、测试用例执行记录、接口联调演示记录、图表与日志
 ```
@@ -98,7 +98,7 @@ appointment/
 | 文档 | 说明 |
 | --- | --- |
 | [`docs/第二章_预约模块设计与接口说明.md`](docs/第二章_预约模块设计与接口说明.md) | 模块设计、数据模型、流程图、接口说明、错误码、协作接口与测试结果 |
-| [`docs/测试用例执行记录.md`](docs/测试用例执行记录.md) | 48 条正常/异常/并发用例的输入、预期、实际、结论、执行人与日志位置 |
+| [`docs/测试用例执行记录.md`](docs/测试用例执行记录.md) | 50 条正常/异常/并发用例的输入、预期、实际、结论、执行人与日志位置 |
 | [`docs/test_results.csv`](docs/test_results.csv) | 测试结果明细（UTF-8-BOM） |
 | [`docs/接口联调演示记录.md`](docs/接口联调演示记录.md) | 真实 jar 进程的 32 个联调场景记录（请求/响应/断言/日志脱敏核验） |
 | `docs/images/fig-2-1-booking-flow.png` 等 | 图 2-1 预约主流程、图 2-2 状态机与号源流转、图 2-3 分层架构 |
@@ -110,6 +110,7 @@ appointment/
 - **并发防超卖**：`UPDATE slot SET booked = booked + 1 WHERE id = ? AND status = 'OPEN' AND booked < capacity`（条件更新 + 行锁），表级 `CHECK (booked >= 0 AND booked <= capacity)` 兜底；20 线程抢最后 1 个号源仅 1 人成功。
 - **幂等去重**：`confirm_id` 唯一约束 + 事务前后查重回放，同一确认编号重复/并发提交只办理一次，回放返回 `replayed=true`，号源不二次扣减。
 - **重复预约拦截**：同一就诊人 + 同一医院 + 同一科室 + 同一日期仅允许 1 个 `CONFIRMED` 预约；有效预约上限 5 个。
+- **状态迁移幂等**：取消、改期以 `WHERE status='CONFIRMED' AND slot_id=?` 条件更新预约单（CAS），只有迁移成功的事务才释放/扣减号源；并发取消或并发改期同一预约单只生效一次，失败事务整体回滚（TC-49、TC-50）。
 - **无号备选**：同日其他时段 → 之后 7 天有号日期 → 窗口内兜底（`searchMode=window_fallback`），统一放在 `alternatives{sameDateSlots, otherDates, summary, searchMode}`。
 - **脱敏**：接口仅输出 `phoneMasked`；日志只记录预约单号、号源编号与业务动作，不打印姓名、手机号、确认编号、会话标识。
 

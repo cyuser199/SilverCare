@@ -51,6 +51,8 @@ public enum ErrorCode {
     ACTIVE_LIMIT_EXCEEDED(409),
     /** 预约单不是“已预约”状态（已取消 / 已完成 / 爽约），不能改期或取消 */
     APPOINTMENT_NOT_ACTIVE(409),
+    /** 预约单被并发的改期/取消操作先行修改（号源已变更），本次操作未生效，请刷新后重试 */
+    CONCURRENT_MODIFICATION(409),
 
     // ---- 500 ----
     INTERNAL_ERROR(500);

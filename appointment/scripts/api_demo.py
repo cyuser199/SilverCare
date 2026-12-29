@@ -409,7 +409,7 @@ def render(demo, args, log_tail=None, log_counts=None):
     lines.append("| 执行时间 | %s |" % now)
     lines.append("| 执行结果 | 共 %d 个场景，通过 %d 个，失败 %d 个 |" % (total, passed, total - passed))
     lines.append("")
-    lines.append("> 说明：单元测试 / 接口测试（48 条用例，含并发用例 TC-47、TC-48）的完整执行记录见 "
+    lines.append("> 说明：单元测试 / 接口测试（50 条用例，含并发用例 TC-47~TC-50）的完整执行记录见 "
                  "[`测试用例执行记录.md`](测试用例执行记录.md)；本文档用于证明模块**真实启动后可联调**，并提供给成员三（智能体）、成员五（前端）对照字段。")
     lines.append("")
     lines.append("## 二、场景汇总")

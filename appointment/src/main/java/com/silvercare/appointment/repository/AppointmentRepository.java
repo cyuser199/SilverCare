@@ -143,19 +143,31 @@ public class AppointmentRepository {
         return n == null ? 0 : n;
     }
 
-    /** 改期：更新预约单的号源快照与改期次数。 */
+    /**
+     * 改期：更新预约单的号源快照与改期次数。
+     *
+     * <p>条件更新（仅当预约单仍为 {@code CONFIRMED} 且仍指向原号源）作为 CAS 乐观锁：
+     * 同一预约单被并发改期/取消时，只有一个事务能命中 1 行，其余返回 0 并回滚已预占的新号源。
+     */
     public int updateReschedule(long id, String slotId, LocalDate date, Period period, LocalTime startTime,
-                                LocalTime endTime, String doctor, String location, LocalDateTime now) {
+                                LocalTime endTime, String doctor, String location, String expectedSlotId,
+                                LocalDateTime now) {
         return jdbc.update("UPDATE appointment SET slot_id = ?, appointment_date = ?, period = ?, start_time = ?, "
                         + "end_time = ?, doctor = ?, location = ?, reschedule_count = reschedule_count + 1, updated_at = ? "
-                        + "WHERE id = ?",
-                slotId, date, period.name(), startTime, endTime, doctor, location, now, id);
+                        + "WHERE id = ? AND status = 'CONFIRMED' AND slot_id = ?",
+                slotId, date, period.name(), startTime, endTime, doctor, location, now, id, expectedSlotId);
     }
 
-    /** 取消：更新状态与取消信息。 */
-    public int updateCancel(long id, String reason, LocalDateTime now) {
+    /**
+     * 取消：更新状态与取消信息。
+     *
+     * <p>条件更新（仅当预约单仍为 {@code CONFIRMED} 且仍指向读取时的号源）保证并发取消或“改期 + 取消”同时发生时，
+     * 只有一次状态迁移能成功，调用方据此只释放一次号源。
+     */
+    public int updateCancel(long id, String reason, String expectedSlotId, LocalDateTime now) {
         return jdbc.update("UPDATE appointment SET status = 'CANCELLED', cancel_reason = ?, cancelled_at = ?, updated_at = ? "
-                + "WHERE id = ? AND status = 'CONFIRMED'", reason, now, now, id);
+                        + "WHERE id = ? AND status = 'CONFIRMED' AND slot_id = ?",
+                reason, now, now, id, expectedSlotId);
     }
 
     public int count() {

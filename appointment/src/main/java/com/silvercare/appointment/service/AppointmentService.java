@@ -289,9 +289,15 @@ public class AppointmentService {
             ErrorCode code = fresh.status() == SlotStatus.CLOSED ? ErrorCode.SLOT_CLOSED : ErrorCode.SLOT_FULL;
             throw slotUnavailableError(code, hospital, department, fresh, true);
         }
+        // 先以“仍为 CONFIRMED 且仍指向原号源”为条件迁移预约单（CAS）：
+        // 若同一预约单已被并发改期/取消，则影响行数为 0，抛出异常回滚本次已预占的新号源，不会二次释放原号源
+        int moved = appointmentRepository.updateReschedule(appt.id(), newSlot.id(), newSlot.slotDate(),
+                newSlot.period(), newSlot.startTime(), newSlot.endTime(), newSlot.doctor(), department.location(),
+                appt.slotId(), now);
+        if (moved == 0) {
+            throw stateChangedError(requireAppointment(appointmentNo), "改期");
+        }
         slotRepository.release(appt.slotId(), now);
-        appointmentRepository.updateReschedule(appt.id(), newSlot.id(), newSlot.slotDate(), newSlot.period(),
-                newSlot.startTime(), newSlot.endTime(), newSlot.doctor(), department.location(), now);
         eventRepository.insert(appt.id(), "RESCHEDULE", appt.slotId(), newSlot.id(),
                 "改期：" + appt.appointmentDate() + " " + appt.startTime() + "-" + appt.endTime() + " -> "
                         + newSlot.slotDate() + " " + newSlot.startTime() + "-" + newSlot.endTime() + " "
@@ -313,8 +319,13 @@ public class AppointmentService {
         CancelResult result = txTemplate.execute(status -> {
             Appointment appt = requireAppointment(appointmentNo);
             requireActive(appt, "取消");
+            // 先以“仍为 CONFIRMED 且仍指向原号源”为条件置为 CANCELLED（CAS）；只有迁移成功的事务才释放号源，
+            // 避免并发重复取消或与改期并发时把同一号源释放两次
+            int cancelled = appointmentRepository.updateCancel(appt.id(), reason, appt.slotId(), now);
+            if (cancelled == 0) {
+                throw stateChangedError(requireAppointment(appointmentNo), "取消");
+            }
             slotRepository.release(appt.slotId(), now);
-            appointmentRepository.updateCancel(appt.id(), reason, now);
             eventRepository.insert(appt.id(), "CANCEL", appt.slotId(), null,
                     "取消预约，释放号源 " + appt.slotId() + (reason == null ? "" : "；原因：" + reason), now);
             Appointment after = requireAppointment(appointmentNo);
@@ -384,6 +395,19 @@ public class AppointmentService {
                     "预约单 " + appt.appointmentNo() + " 当前状态为「" + appt.status().label() + "」，无法" + action,
                     dataOf("appointmentNo", appt.appointmentNo(), "status", appt.status().name()));
         }
+    }
+
+    /** 条件更新未命中时的原因判定：已取消/已完成等状态返回 NOT_ACTIVE，仅是号源被并发改期则返回 CONCURRENT_MODIFICATION。 */
+    private BusinessException stateChangedError(Appointment fresh, String action) {
+        if (fresh.status() != AppointmentStatus.CONFIRMED) {
+            return new BusinessException(ErrorCode.APPOINTMENT_NOT_ACTIVE,
+                    "预约单 " + fresh.appointmentNo() + " 当前状态为「" + fresh.status().label() + "」，无法" + action,
+                    dataOf("appointmentNo", fresh.appointmentNo(), "status", fresh.status().name()));
+        }
+        return new BusinessException(ErrorCode.CONCURRENT_MODIFICATION,
+                "预约单 " + fresh.appointmentNo() + " 已被其他操作更新，本次" + action + "未生效，请刷新预约记录后重试",
+                dataOf("appointmentNo", fresh.appointmentNo(), "status", fresh.status().name(), "currentSlotId",
+                        fresh.slotId()));
     }
 
     private BusinessException duplicateError(String patientName, Department department, LocalDate date,
