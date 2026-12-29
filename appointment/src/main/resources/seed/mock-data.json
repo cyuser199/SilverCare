@@ -1,0 +1,150 @@
+{
+  "version": "1.0",
+  "description": "银发暖诊 · 预约模块模拟数据。slotTemplates 中的 dayOffset 为相对基准日（当天）的天数，重置时物化为具体日期的号源；booked 为已约数，余量 = capacity - booked。",
+  "hospitals": [
+    {
+      "id": "H001",
+      "name": "市第一人民医院",
+      "alias": "市一医院,市一院,第一人民医院,市一",
+      "level": "三级甲等",
+      "address": "城中区人民路120号",
+      "phone": "0571-88010001",
+      "intro": "综合三甲医院，设心血管内科、内分泌科、神经内科、眼科等专科门诊"
+    },
+    {
+      "id": "H002",
+      "name": "市中医院",
+      "alias": "市中医院,中医院,市中医,中医医院",
+      "level": "三级甲等",
+      "address": "城北区杏林路8号",
+      "phone": "0571-88010002",
+      "intro": "以中医内科、针灸推拿为特色的三甲中医医院"
+    },
+    {
+      "id": "H003",
+      "name": "市第二人民医院",
+      "alias": "市二医院,市二院,第二人民医院,市二",
+      "level": "三级综合",
+      "address": "城南区康宁路66号",
+      "phone": "0571-88010003",
+      "intro": "以骨科、康复医学为特色的综合医院"
+    }
+  ],
+  "departments": [
+    {
+      "id": "D001",
+      "hospitalId": "H001",
+      "name": "心血管内科",
+      "alias": "心内科,心血管科,心内",
+      "location": "门诊楼3层 302诊室",
+      "description": "高血压、冠心病、心律失常等心血管疾病诊治"
+    },
+    {
+      "id": "D002",
+      "hospitalId": "H001",
+      "name": "内分泌科",
+      "alias": "内分泌,糖尿病门诊,糖耐",
+      "location": "门诊楼2层 210诊室",
+      "description": "糖尿病、甲状腺疾病等内分泌代谢疾病诊治"
+    },
+    {
+      "id": "D003",
+      "hospitalId": "H001",
+      "name": "神经内科",
+      "alias": "神经科,神内科,神内",
+      "location": "门诊楼3层 315诊室",
+      "description": "脑血管病、头晕头痛、帕金森病等神经系统疾病诊治"
+    },
+    {
+      "id": "D004",
+      "hospitalId": "H001",
+      "name": "眼科",
+      "alias": "眼科门诊,眼病专科,眼",
+      "location": "门诊楼4层 401诊室",
+      "description": "白内障、青光眼、眼底病等眼科疾病诊治"
+    },
+    {
+      "id": "D005",
+      "hospitalId": "H002",
+      "name": "中医内科",
+      "alias": "中医科,中医,中内科",
+      "location": "门诊楼2层 205诊室",
+      "description": "中医辨证调理、慢性病中医药管理"
+    },
+    {
+      "id": "D006",
+      "hospitalId": "H002",
+      "name": "针灸推拿科",
+      "alias": "针灸科,推拿科,针灸,推拿",
+      "location": "门诊楼3层 308诊室",
+      "description": "颈肩腰腿痛、中风后遗症的针灸推拿康复治疗"
+    },
+    {
+      "id": "D007",
+      "hospitalId": "H003",
+      "name": "骨科",
+      "alias": "骨科门诊,骨伤科,骨外科",
+      "location": "门诊楼2层 218诊室",
+      "description": "骨关节退行性病变、骨质疏松、骨折术后复查"
+    }
+  ],
+  "slotTemplates": [
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 1, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "王建国 主任医师", "capacity": 6, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 1, "period": "上午", "startTime": "10:00", "endTime": "11:00", "doctor": "王建国 主任医师", "capacity": 4, "booked": 4, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 1, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "李慧 副主任医师", "capacity": 5, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 2, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "王建国 主任医师", "capacity": 6, "booked": 3, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 2, "period": "下午", "startTime": "14:30", "endTime": "15:30", "doctor": "李慧 副主任医师", "capacity": 5, "booked": 5, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 3, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "王建国 主任医师", "capacity": 5, "booked": 5, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 3, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "李慧 副主任医师", "capacity": 4, "booked": 4, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 4, "period": "上午", "startTime": "09:00", "endTime": "10:00", "doctor": "李慧 副主任医师", "capacity": 6, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 4, "period": "下午", "startTime": "15:00", "endTime": "16:00", "doctor": "王建国 主任医师", "capacity": 5, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D001", "dayOffset": 5, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "王建国 主任医师", "capacity": 6, "booked": 4, "status": "OPEN"},
+
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 1, "period": "上午", "startTime": "08:00", "endTime": "09:00", "doctor": "陈静 主任医师", "capacity": 8, "booked": 3, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 1, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "陈静 主任医师", "capacity": 6, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 2, "period": "上午", "startTime": "08:00", "endTime": "09:00", "doctor": "陈静 主任医师", "capacity": 8, "booked": 6, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 2, "period": "上午", "startTime": "09:30", "endTime": "10:30", "doctor": "周敏 主治医师", "capacity": 6, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 3, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "周敏 主治医师", "capacity": 6, "booked": 0, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 4, "period": "上午", "startTime": "08:00", "endTime": "09:00", "doctor": "陈静 主任医师", "capacity": 8, "booked": 8, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 4, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "周敏 主治医师", "capacity": 6, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 5, "period": "上午", "startTime": "09:00", "endTime": "10:00", "doctor": "陈静 主任医师", "capacity": 8, "booked": 5, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D002", "dayOffset": 6, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "周敏 主治医师", "capacity": 6, "booked": 1, "status": "OPEN"},
+
+    {"hospitalId": "H001", "departmentId": "D003", "dayOffset": 1, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "赵明 主任医师", "capacity": 5, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D003", "dayOffset": 1, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "赵明 主任医师", "capacity": 5, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D003", "dayOffset": 2, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "赵明 主任医师", "capacity": 5, "booked": 3, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D003", "dayOffset": 2, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "赵明 主任医师", "capacity": 5, "booked": 0, "status": "CLOSED"},
+    {"hospitalId": "H001", "departmentId": "D003", "dayOffset": 4, "period": "上午", "startTime": "09:00", "endTime": "10:00", "doctor": "赵明 主任医师", "capacity": 5, "booked": 0, "status": "OPEN"},
+
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 1, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "林晓梅 主任医师", "capacity": 6, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 1, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "郑伟 主治医师", "capacity": 6, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 2, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "林晓梅 主任医师", "capacity": 6, "booked": 6, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 2, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "郑伟 主治医师", "capacity": 6, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 3, "period": "上午", "startTime": "09:00", "endTime": "10:00", "doctor": "林晓梅 主任医师", "capacity": 6, "booked": 4, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 4, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "郑伟 主治医师", "capacity": 5, "booked": 4, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 5, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "林晓梅 主任医师", "capacity": 6, "booked": 3, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 5, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "郑伟 主治医师", "capacity": 6, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 7, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "林晓梅 主任医师", "capacity": 6, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H001", "departmentId": "D004", "dayOffset": 7, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "郑伟 主治医师", "capacity": 6, "booked": 1, "status": "OPEN"},
+
+    {"hospitalId": "H002", "departmentId": "D005", "dayOffset": 1, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "孙桂兰 主任医师", "capacity": 6, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D005", "dayOffset": 1, "period": "下午", "startTime": "14:30", "endTime": "15:30", "doctor": "孙桂兰 主任医师", "capacity": 6, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D005", "dayOffset": 2, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "孙桂兰 主任医师", "capacity": 6, "booked": 6, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D005", "dayOffset": 2, "period": "下午", "startTime": "14:30", "endTime": "15:30", "doctor": "孙桂兰 主任医师", "capacity": 6, "booked": 3, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D005", "dayOffset": 3, "period": "上午", "startTime": "08:30", "endTime": "09:30", "doctor": "孙桂兰 主任医师", "capacity": 6, "booked": 4, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D005", "dayOffset": 5, "period": "下午", "startTime": "14:30", "endTime": "15:30", "doctor": "孙桂兰 主任医师", "capacity": 6, "booked": 0, "status": "OPEN"},
+
+    {"hospitalId": "H002", "departmentId": "D006", "dayOffset": 2, "period": "上午", "startTime": "09:00", "endTime": "10:00", "doctor": "钱伟 副主任医师", "capacity": 4, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D006", "dayOffset": 2, "period": "下午", "startTime": "15:00", "endTime": "16:00", "doctor": "钱伟 副主任医师", "capacity": 4, "booked": 0, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D006", "dayOffset": 3, "period": "上午", "startTime": "09:00", "endTime": "10:00", "doctor": "钱伟 副主任医师", "capacity": 4, "booked": 4, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D006", "dayOffset": 3, "period": "下午", "startTime": "15:00", "endTime": "16:00", "doctor": "钱伟 副主任医师", "capacity": 4, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H002", "departmentId": "D006", "dayOffset": 4, "period": "上午", "startTime": "09:00", "endTime": "10:00", "doctor": "钱伟 副主任医师", "capacity": 4, "booked": 2, "status": "OPEN"},
+
+    {"hospitalId": "H003", "departmentId": "D007", "dayOffset": 1, "period": "上午", "startTime": "08:00", "endTime": "09:00", "doctor": "刘强 主任医师", "capacity": 6, "booked": 2, "status": "OPEN"},
+    {"hospitalId": "H003", "departmentId": "D007", "dayOffset": 1, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "刘强 主任医师", "capacity": 6, "booked": 1, "status": "OPEN"},
+    {"hospitalId": "H003", "departmentId": "D007", "dayOffset": 2, "period": "上午", "startTime": "08:00", "endTime": "09:00", "doctor": "刘强 主任医师", "capacity": 6, "booked": 6, "status": "OPEN"},
+    {"hospitalId": "H003", "departmentId": "D007", "dayOffset": 5, "period": "上午", "startTime": "08:00", "endTime": "09:00", "doctor": "刘强 主任医师", "capacity": 6, "booked": 0, "status": "OPEN"},
+    {"hospitalId": "H003", "departmentId": "D007", "dayOffset": 5, "period": "下午", "startTime": "14:00", "endTime": "15:00", "doctor": "刘强 主任医师", "capacity": 6, "booked": 0, "status": "OPEN"},
+    {"hospitalId": "H003", "departmentId": "D007", "dayOffset": 6, "period": "上午", "startTime": "08:00", "endTime": "09:00", "doctor": "刘强 主任医师", "capacity": 6, "booked": 3, "status": "OPEN"}
+  ]
+}

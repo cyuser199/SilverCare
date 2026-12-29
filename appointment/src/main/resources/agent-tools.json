@@ -1,0 +1,161 @@
+{
+  "module": "appointment",
+  "version": "1.0.0",
+  "baseUrl": "http://127.0.0.1:18088",
+  "invokeEndpoint": "POST /api/v1/agent/invoke",
+  "description": "银发暖诊预约模块面向智能体的工具清单（OpenAI function calling 格式）。智能体按工具名与参数调用 POST /api/v1/agent/invoke，或在集成后直接调用 AppointmentToolService 的同名方法。",
+  "responseContract": {
+    "success": "布尔值；false 表示业务未办理成功（如无号、重复预约），按 code 分支处理",
+    "code": "业务码，OK 表示成功；见第二章错误码表",
+    "message": "中文提示，可直接向用户播报",
+    "data": "业务数据；失败时可能包含 alternatives（可选日期与时段）或 errors（字段错误）"
+  },
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "available",
+        "description": "检查计划对应的号源是否可约（与智能体 Tools.available(plan) 对接）：按医院、科室、日期（可选时段）查询可预约时段；无号时返回可选日期与时段（alternatives）。available=false 属于正常查询结果，不是办理失败。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "object",
+              "properties": {
+                "hospital": {"type": "string", "description": "医院名称、口语别名或编号，如 市一医院 / H001"},
+                "department": {"type": "string", "description": "科室名称、别名或编号，如 眼科 / D004"},
+                "date": {"type": "string", "description": "就诊日期，格式 YYYY-MM-DD"},
+                "period": {"type": "string", "enum": ["上午", "下午"], "description": "可选，限定上午或下午"},
+                "flexible": {"type": "boolean", "description": "是否接受改期（由智能体填写，模块原样保留）"},
+                "accompany": {"type": "boolean", "description": "是否需要陪同"},
+                "remind": {"type": "boolean", "description": "是否需要提醒"},
+                "recipient": {"type": "string", "description": "通知对象：女儿 / 儿子 / 无"}
+              },
+              "required": ["hospital", "department", "date"]
+            }
+          },
+          "required": ["plan"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "book",
+        "description": "提交预约（核对计划后、用户明确确认再调用）。提交前复查余量，预约成功才扣减号源；同一 confirmId 重复提交只办理一次并返回首次结果（replayed=true）；同一就诊人同科室同日重复预约会被拦截。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "object",
+              "properties": {
+                "hospital": {"type": "string", "description": "医院名称、别名或编号"},
+                "department": {"type": "string", "description": "科室名称、别名或编号"},
+                "date": {"type": "string", "description": "就诊日期 YYYY-MM-DD"},
+                "period": {"type": "string", "enum": ["上午", "下午"], "description": "可选，限定上午或下午"}
+              },
+              "required": ["hospital", "department", "date"]
+            },
+            "slotId": {"type": "string", "description": "可选；精确指定号源时段编号，不传则按 plan 自动选择最早可约时段"},
+            "confirmId": {"type": "string", "description": "确认编号（核对计划时下发的 UUID），用于重复提交去重"},
+            "userId": {"type": "string", "description": "就诊人编号（当前登录用户），4-20 位字母数字下划线连字符"},
+            "patientName": {"type": "string", "description": "就诊人姓名，2-20 个字符"},
+            "phone": {"type": "string", "description": "11 位中国大陆手机号"},
+            "remark": {"type": "string", "description": "可选备注，如行动不便需轮椅"}
+          },
+          "required": ["plan", "confirmId", "userId", "patientName", "phone"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "reschedule",
+        "description": "改期：把已有预约调整到同一医院同一科室内的其他号源时段，同步释放原时段余量并扣减新时段余量。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "appointmentNo": {"type": "string", "description": "预约单号，如 APT-20261229-0001"},
+            "newSlotId": {"type": "string", "description": "新的号源时段编号"},
+            "reason": {"type": "string", "description": "可选改期原因"}
+          },
+          "required": ["appointmentNo", "newSlotId"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "cancel",
+        "description": "取消预约：预约单状态变为已取消，并立即恢复该号源余量。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "appointmentNo": {"type": "string", "description": "预约单号"},
+            "reason": {"type": "string", "description": "可选取消原因"}
+          },
+          "required": ["appointmentNo"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "querySlots",
+        "description": "按医院、科室、日期查询号源时段（含已满/停诊时段及其余量）；指定日期无号时返回可选日期与时段。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "hospital": {"type": "string", "description": "医院名称、别名或编号"},
+            "department": {"type": "string", "description": "科室名称、别名或编号"},
+            "date": {"type": "string", "description": "查询日期 YYYY-MM-DD"},
+            "period": {"type": "string", "enum": ["上午", "下午"], "description": "可选，限定上午或下午"},
+            "onlyAvailable": {"type": "boolean", "description": "是否只返回仍有余量的时段，默认 false"}
+          },
+          "required": ["hospital", "department", "date"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "listHospitals",
+        "description": "查询可预约的医院列表（可同时返回各医院科室列表）。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "includeDepartments": {"type": "boolean", "description": "是否同时返回科室列表，默认 false"}
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "listDepartments",
+        "description": "查询指定医院的科室列表，并给出各科室最近一个可预约日期。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "hospital": {"type": "string", "description": "医院名称、别名或编号"}
+          },
+          "required": ["hospital"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "getAppointment",
+        "description": "按预约单号查询预约详情（状态、时间、医生、操作轨迹），用于确认办理结果与超时后核实状态。",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "appointmentNo": {"type": "string", "description": "预约单号"}
+          },
+          "required": ["appointmentNo"]
+        }
+      }
+    }
+  ]
+}
