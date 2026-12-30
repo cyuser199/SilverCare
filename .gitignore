@@ -1,0 +1,25 @@
+# 构建产物
+target/
+*.class
+*.jar
+*.war
+
+# IDE 与本地配置
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+
+# 运行日志与本地临时文件（文档目录中归档的日志除外）
+*.log
+!appointment/docs/logs/*.log
+mvn-test*.log
+/server.log
+__pycache__/
+*.pyc
