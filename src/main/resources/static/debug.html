@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>银发暖诊 · 对话联调</title>
+<style>
+body{margin:6vh auto;padding:0 5%;max-width:720px;font:20px/1.65 "Microsoft YaHei",sans-serif;color:#163e39;background:#f4f7f4}
+h1{font-size:34px;margin:0}small{color:#465e58}
+section{margin:24px 0;background:white;padding:24px;border-radius:18px;white-space:pre-line;border-left:6px solid #287368}
+button,input{font:inherit;padding:10px 16px;border-radius:10px;border:1px solid #40776f;background:white;color:#144441}
+button{cursor:pointer;margin:5px 0}input{width:100%;box-sizing:border-box;margin-bottom:10px}
+.primary{background:#125c51;color:white}button:disabled{opacity:.55}
+</style>
+<h1>银发暖诊</h1>
+<small>智能体联调 · 全程模拟，请勿输入真实个人信息</small>
+<section id="reply" aria-live="polite">您想哪天去复诊？可以说“我下周二想去市一医院眼科复诊”。</section>
+<form><input maxlength="200" aria-label="输入复诊需求" placeholder="在这里输入您的需求" autocomplete="off" required>
+<button class="primary">发送</button>
+<button id="approve" class="primary" type="button" hidden>确认并模拟办理</button>
+<button type="button" data-text="取消">取消办理</button>
+<button type="button" data-text="重新开始">重新开始</button>
+</form>
+<p><button data-text="市一医院心内科，下周二，接受其他日期，需要陪同，需要提醒，通知女儿">试用完整示例</button></p>
+<small>支持市一医院、中心医院，心内科、内科、眼科。周三模拟日程冲突，周日模拟无号。日期可输入明天、后天、下周几或 YYYY-MM-DD。</small>
+<script>
+const input=document.querySelector("input"), output=document.querySelector("#reply"), approve=document.querySelector("#approve");
+let token;
+async function send(body){
+  document.querySelectorAll("button").forEach(b=>b.disabled=true);
+  approve.hidden=true;
+  try{
+    const response=await fetch("/api/agent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!response.ok) throw Error();
+    const r=await response.json();
+    output.textContent=r.message;
+    token=r.token;
+    approve.hidden=!token;
+    const c=r.card;
+    if(c) output.textContent+="\n"+[c.booking,c.plan.hospital+" · "+c.plan.department,c.plan.date+" "+c.time,"建议 "+c.departure+" 出发","请带好"+c.materials.join("、"),c.reminder,c.notification].join("\n");
+    input.value="";
+  }catch{output.textContent="连接失败，请核实办理状态后再试。"}
+  finally{document.querySelectorAll("button").forEach(b=>b.disabled=false);input.focus()}
+}
+document.querySelector("form").onsubmit=e=>{e.preventDefault();send({text:input.value})};
+document.querySelectorAll("[data-text]").forEach(b=>b.onclick=()=>send({text:b.dataset.text}));
+approve.onclick=()=>send({confirm:token});
+input.oninput=()=>approve.hidden=!token||!!input.value;
+</script></html>

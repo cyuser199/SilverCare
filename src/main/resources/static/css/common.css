@@ -1,0 +1,187 @@
+/* ==========================================================================
+   银发暖诊 · 公共样式（成员四维护，其余成员复用）
+   依据《银发暖诊项目设计与开发规范 V1.1》第 2 页：色板、字号、组件尺寸
+   ========================================================================== */
+
+:root {
+  /* 统一色板 */
+  --brand: #125C51;        /* 品牌绿：主按钮 */
+  --brand-deep: #163E39;   /* 深绿：标题、正文 */
+  --border: #465E58;       /* 辅助说明、时间提示 */
+  --border-light: #40776F; /* 输入框、次按钮边框 */
+  --ok: #22643C;           /* 成功 */
+  --warn: #864700;         /* 待确认 / 警告 */
+  --err: #A32B26;          /* 失败 */
+  --bg: #F4F7F4;           /* 页面浅灰绿 */
+  --card: #FFFFFF;         /* 卡片、输入框纯白 */
+
+  /* 字号（按浏览器默认 16px 用 rem 换算，允许用户放大） */
+  --fs-title: 1.875rem;    /* 30px 页面标题 */
+  --fs-card: 1.5rem;       /* 24px 卡片标题 / 关键时间 */
+  --fs-body: 1.25rem;      /* 20px 正文 / 按钮 / 输入 */
+  --fs-help: 1.125rem;     /* 18px 辅助文字 */
+
+  /* 间距（4px 单位） */
+  --space-3: 12px;         /* 卡片内各行、按钮之间 */
+  --space-4: 16px;         /* 卡片之间 */
+
+  /* 圆角 */
+  --radius-card: 16px;
+  --radius-btn: 12px;
+}
+
+/* ---------- 基础 ---------- */
+* { box-sizing: border-box; }
+html { font-size: 100%; }
+body {
+  margin: 0;
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  font-size: var(--fs-body);
+  line-height: 1.6;                 /* 正文行高 1.6 */
+  color: var(--brand-deep);
+  background: var(--bg);
+}
+[hidden] { display: none !important; }
+
+/* ---------- 顶栏（所有页面共用：返回 / 银发暖诊 / 帮助） ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border-light);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.topbar-title {
+  font-size: var(--fs-card);
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--brand-deep);
+}
+
+/* ---------- 内容区：单列居中，最大 720px ---------- */
+.content {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 32px 40px;
+}
+@media (max-width: 768px) {
+  .content { padding: 16px 16px 32px; }
+}
+
+/* ---------- 卡片 ---------- */
+.card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(22, 62, 57, 0.08);
+}
+@media (max-width: 360px) { .card { padding: 16px; } }
+@media (min-width: 768px) { .card { padding: 24px; } }
+
+/* ---------- 按钮 ---------- */
+button { font: inherit; cursor: pointer; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 12px 24px;
+  border-radius: var(--radius-btn);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.4;
+  border: 2px solid transparent;
+}
+.btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.btn-primary:hover { background: var(--brand-deep); border-color: var(--brand-deep); }
+.btn-secondary { background: #fff; color: var(--brand); border-color: var(--border-light); }
+.btn-block { display: flex; width: 100%; margin-bottom: 12px; }
+/* 返回、帮助等文字按钮：点击区域至少 48×48px */
+.btn-text {
+  min-height: 48px;
+  min-width: 48px;
+  background: none;
+  border: none;
+  color: var(--brand);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  padding: 8px 12px;
+}
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--border-light);   /* 键盘焦点 3px 外框 */
+  outline-offset: 2px;
+}
+
+/* ---------- 输入框 ---------- */
+.field-label {
+  display: block;
+  font-size: var(--fs-body);
+  margin-bottom: 8px;
+  color: var(--brand-deep);
+}
+input[type="text"] {
+  width: 100%;
+  font: inherit;
+  padding: 14px 16px;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-light);
+  background: var(--card);
+  color: var(--brand-deep);
+  margin-bottom: 12px;
+}
+/* 窄屏纵向排列 */
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row .btn { flex: 1 1 auto; }
+
+/* ---------- 状态提示（必须配文字） ---------- */
+.status {
+  padding: 12px 16px;
+  border-radius: var(--radius-btn);
+  margin: 12px 0;
+  font-weight: 700;
+}
+.status-ok   { background: #E4F1E7; color: var(--ok); }
+.status-warn { background: #F6E8D6; color: var(--warn); }
+.status-err  { background: #F7E0DE; color: var(--err); }
+
+/* ---------- 消息区 ---------- */
+.message {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  margin: 16px 0;
+  white-space: pre-line;
+  font-size: var(--fs-body);
+}
+
+/* ---------- 标题与文字 ---------- */
+.page-title { font-size: var(--fs-title); line-height: 1.4; font-weight: 700; margin: 0 0 16px; }
+.card-title { font-size: var(--fs-card); font-weight: 700; line-height: 1.4; margin: 0 0 8px; }
+.lead { font-size: var(--fs-card); margin: 0 0 16px; }
+.help { font-size: var(--fs-help); color: var(--border); }
+.big-time { font-size: var(--fs-card); font-weight: 700; margin: 0 0 8px; }
+
+/* ---------- 事项卡明细 ---------- */
+.detail { display: flex; flex-direction: column; gap: 12px; margin: 8px 0; }
+.detail-row { display: flex; justify-content: space-between; gap: 12px; }
+.detail-label { color: var(--border); flex-shrink: 0; }
+.detail-value { font-weight: 700; text-align: right; }
+
+/* ---------- 状态标签 ---------- */
+.tag {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: var(--fs-help);
+  font-weight: 700;
+  margin: 2px 6px 2px 0;
+}
+.tag-ok   { background: #E4F1E7; color: var(--ok); }
+.tag-warn { background: #F6E8D6; color: var(--warn); }
+.tag-err  { background: #F7E0DE; color: var(--err); }
