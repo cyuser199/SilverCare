@@ -1,0 +1,23 @@
+{
+  "simulationOnly": true,
+  "timezone": "Asia/Shanghai",
+  "baseDate": "database initialization date",
+  "accounts": [
+    {"account":"u_demo_001","enabled":true,"family":[{"id":1,"relation":"女儿","allowed":true},{"id":2,"relation":"儿子","allowed":false}]},
+    {"account":"u_demo_002","enabled":true,"family":[{"id":3,"relation":"女儿","allowed":true}]},
+    {"account":"u_demo_003","enabled":true,"family":[]},
+    {"account":"u_demo_004","enabled":false,"family":[]}
+  ],
+  "schedules": [
+    {"id":1,"account":"u_demo_001","appointmentNo":"MOCK-APT-001","hospitalId":"H001","departmentId":"D004","dayOffset":2,"time":"09:30","departure":"08:10","accompany":true,"remind":true,"active":true,"materials":["就诊卡","上次检查报告"]},
+    {"id":2,"account":"u_demo_002","appointmentNo":"MOCK-APT-002","hospitalId":"H001","departmentId":"D001","dayOffset":2,"time":"09:30","departure":"08:20","accompany":false,"remind":true,"active":true,"materials":["既往病历"]},
+    {"id":3,"account":"u_demo_001","appointmentNo":"MOCK-APT-003","hospitalId":"H001","departmentId":"D004","dayOffset":3,"time":"10:00","departure":"08:30","accompany":false,"remind":false,"active":false,"materials":[]}
+  ],
+  "initialReceipts": [],
+  "previewCases":[
+    {"account":"u_demo_001","familyId":1,"expectedHttp":200,"scheduleId":1},
+    {"account":"u_demo_001","familyId":2,"expectedHttp":403},
+    {"account":"u_demo_002","familyId":1,"expectedHttp":404},
+    {"account":"u_demo_002","familyId":3,"expectedHttp":200,"scheduleId":2}
+  ]
+}

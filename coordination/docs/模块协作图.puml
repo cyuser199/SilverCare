@@ -1,0 +1,37 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam monochrome true
+hide footbox
+actor 用户 as User
+participant "适老化页面 / 智能体" as Agent
+participant "复诊协同服务" as Service
+database "模拟日程与提醒" as Agenda
+participant "模拟家属账号" as Family
+
+User -> Agent: 核对复诊计划
+Agent -> Service: preview(plan)
+Service -> Agenda: 检查出行与复诊时间冲突
+alt 有冲突
+    Service --> Agent: 冲突事项、日程备选时间
+    Agent --> User: 调整时间并核实号源
+else 可核对
+    Service -> Service: 计算出发时间、材料和通知内容
+    Service --> Agent: REVIEW、确认编号
+    Agent --> User: 展示提醒、陪同和通知内容
+    User -> Agent: 明确确认
+    Agent -> Service: confirm(token)
+    Service -> Agenda: 复查冲突，保存日程和所选提醒
+    opt 已选择获授权的家属
+        Service -> Family: 模拟发送通知
+        Family --> Service: 发送结果
+    end
+    Service --> Agent: DONE、协同事项卡
+    opt 仅家属通知失败
+        Agent --> User: 显示失败并提供重试
+        User -> Agent: 重试通知
+        Agent -> Service: notification/retry(token)
+        Service -> Family: 重新发送同一通知
+        Service --> Agent: 更新通知结果
+    end
+end
+@enduml

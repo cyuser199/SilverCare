@@ -1,0 +1,12 @@
+# 测试专用覆盖配置：使用独立 H2 内存库，延长锁等待以覆盖并发抢号场景
+spring:
+  datasource:
+    url: jdbc:h2:mem:silvercare_appointment_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;LOCK_TIMEOUT=15000
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+logging:
+  level:
+    root: WARN
+    com.silvercare.appointment: INFO

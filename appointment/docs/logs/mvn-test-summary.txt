@@ -1,0 +1,14 @@
+[INFO] Running com.silvercare.appointment.api.AgentToolApiTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.381 s -- in com.silvercare.appointment.api.AgentToolApiTest
+[INFO] Running com.silvercare.appointment.api.BookingApiTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.470 s -- in com.silvercare.appointment.api.BookingApiTest
+[INFO] Running com.silvercare.appointment.api.ConcurrencyTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.210 s -- in com.silvercare.appointment.api.ConcurrencyTest
+[INFO] Running com.silvercare.appointment.api.RescheduleCancelApiTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.321 s -- in com.silvercare.appointment.api.RescheduleCancelApiTest
+[INFO] Running com.silvercare.appointment.api.SlotQueryApiTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.191 s -- in com.silvercare.appointment.api.SlotQueryApiTest
+[INFO] Tests run: 50, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  20.270 s
+[INFO] Finished at: 2026-12-29T17:57:45+08:00

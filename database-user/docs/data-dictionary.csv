@@ -1,0 +1,45 @@
+﻿表名,字段,类型,允许 NULL,约束与说明
+app_user,id,VARCHAR(32),否,账号主键，由服务端会话引用
+app_user,password_hash,CHAR(60),否,BCrypt 摘要，接口与日志不返回
+app_user,name,VARCHAR(20),否,姓名，去两端空格后长度 2～20
+app_user,phone,CHAR(11),否,本人手机，全表唯一，符合手机号规则
+app_user,enabled,BOOLEAN,否,默认 TRUE，停用时不得登录或继续访问
+app_user,version,BIGINT,否,默认 0，非负；更新时校验并递增
+app_user,created_at,TIMESTAMP,否,创建时间，默认 CURRENT_TIMESTAMP
+app_user,updated_at,TIMESTAMP,否,更新时间，默认 CURRENT_TIMESTAMP；更新时显式赋值
+family_member,id,BIGINT,否,自增主键，不能单独作为授权依据
+family_member,user_id,VARCHAR(32),否,外键指向 app_user.id，不能由客户端指定
+family_member,name,VARCHAR(20),否,姓名，去两端空格后长度 2～20；移除后为“已移除”
+family_member,relation,VARCHAR(4),否,关系，仅允许女儿或儿子
+family_member,phone,CHAR(11),是,可空；存续时必须合法，移除后必须为空
+family_member,notify_allowed,BOOLEAN,否,默认 FALSE；移除后必须为 FALSE
+family_member,deleted,BOOLEAN,否,默认 FALSE；为 TRUE 时列表与详情不再可见
+family_member,version,BIGINT,否,默认 0，非负；编辑、授权和移除均递增
+family_member,created_at,TIMESTAMP,否,创建时间，默认 CURRENT_TIMESTAMP
+family_member,updated_at,TIMESTAMP,否,更新时间，默认 CURRENT_TIMESTAMP；更新时显式赋值
+care_schedule,id,BIGINT,否,"自增主键；(user_id, id) 另设唯一键"
+care_schedule,user_id,VARCHAR(32),否,外键指向 app_user.id
+care_schedule,appointment_no,VARCHAR(32),否,预约单号唯一；跨模块逻辑键，不跨库写入
+care_schedule,hospital_id,VARCHAR(16),否,医院编码，示例 H001
+care_schedule,department_id,VARCHAR(16),否,科室编码，示例 D004
+care_schedule,visit_date,DATE,否,复诊日，按北京时间解释
+care_schedule,visit_time,TIME,否,复诊时刻，展示时采用 24 小时制
+care_schedule,departure,TIME,否,同日出发，必须早于复诊时刻
+care_schedule,accompany,BOOLEAN,否,默认 FALSE；需要陪同不等于允许通知
+care_schedule,remind,BOOLEAN,否,默认 FALSE；独立记录提醒意愿
+care_schedule,active,BOOLEAN,否,默认 TRUE；失效日程不进入候选集
+care_schedule,created_at,TIMESTAMP,否,创建时间，默认 CURRENT_TIMESTAMP
+care_schedule,updated_at,TIMESTAMP,否,更新时间，默认 CURRENT_TIMESTAMP；更新时显式赋值
+care_material,id,BIGINT,否,自增主键
+care_material,schedule_id,BIGINT,否,外键指向 care_schedule.id
+care_material,item_name,VARCHAR(64),否,材料名称；与 schedule_id 组合唯一
+care_material,created_at,TIMESTAMP,否,创建时间，默认 CURRENT_TIMESTAMP
+care_material,updated_at,TIMESTAMP,否,更新时间，默认 CURRENT_TIMESTAMP；更新时显式赋值
+notification_receipt,id,BIGINT,否,自增主键
+notification_receipt,user_id,VARCHAR(32),否,与家属、日程分别组成复合外键
+notification_receipt,family_id,BIGINT,否,"与 user_id 一起引用 family_member(user_id,id)"
+notification_receipt,schedule_id,BIGINT,否,"与 user_id 一起引用 care_schedule(user_id,id)"
+notification_receipt,confirm_id,CHAR(36),否,唯一，记录本次核对编号，不返回给其他会话
+notification_receipt,status,VARCHAR(12),否,SIMULATED 或 FAILED，目前只写模拟成功
+notification_receipt,created_at,TIMESTAMP,否,创建时间，默认 CURRENT_TIMESTAMP
+notification_receipt,updated_at,TIMESTAMP,否,更新时间，默认 CURRENT_TIMESTAMP；更新时显式赋值

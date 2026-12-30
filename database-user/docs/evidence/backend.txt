@@ -1,0 +1,17 @@
+2026-12-30 | Windows / JDK 17.0.2 / Maven / Spring Boot / H2 | UserApiTest
+Source: Maven Surefire XML, tests=15 failures=0 errors=0 skipped=0, time=7.431 s
+TC-51 PASS | TC51_session | 0.092 s
+TC-52 PASS | TC52_denied | 0.148 s
+TC-53 PASS | TC53_profile | 0.089 s
+TC-54 PASS | TC54_validation | 0.146 s
+TC-55 PASS | TC55_lifecycle | 1.571 s
+TC-56 PASS | TC56_malformedAndDuplicate | 0.101 s
+TC-57 PASS | TC57_isolation | 0.201 s
+TC-58 PASS | TC58_authorizeAndRevoke | 0.099 s
+TC-59 PASS | TC59_revokedAfterPreview | 0.161 s
+TC-60 PASS | TC60_notification | 0.116 s
+TC-61 PASS | TC61_cancelCrossSession | 0.242 s
+TC-62 PASS | TC62_stale | 0.121 s
+TC-63 PASS | TC63_fixture | 0.013 s
+TC-64 PASS | TC64_databaseBoundary | 0.021 s
+TC-65 PASS | TC65_staleVersion | 0.181 s
