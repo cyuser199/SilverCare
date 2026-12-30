@@ -23,3 +23,6 @@ mvn-test*.log
 /server.log
 __pycache__/
 *.pyc
+
+# 本地环境变量
+.env
