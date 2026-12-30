@@ -1,0 +1,9 @@
+2026-12-30T02:07:42.038Z | Edge 159.0.4402.78 | CDP localhost:9222 | simulated accounts only
+TC-66 PASS | 1280 / 390 / 320 CSS px; 640 CSS px (1280 at 200% reflow equivalent) | 0 horizontal overflows
+TC-67 PASS | keyboard activation, inline phone error, input retained, cancel
+TC-68 PASS | masked recipient and preview, cancellation without sending
+TC-69 PASS | empty, 2 activations -> 1 POST, busy disabled, add/remove restored empty list
+TC-70 PASS | second account: detail/edit/grant/remove/preview -> 404/404/404/404/404
+TC-71 PASS | GET family x30 sequential | p95=11.0 ms < 500 ms | no foreign or unmasked rows
+TC-72 PASS | one aborted PUT, input retained, refresh shows original data
+TC-73 PASS | CSS zoom 200% at 1280, no horizontal overflow
