@@ -132,4 +132,20 @@ class UserApiTest {
         call(b,put(p),Map.of("allowed",true,"version",0),409);call(b,delete(FAMILY+"/1?version=0"),null,409);
         assertFalse(access.mayNotify("u_demo_001",1));
     }
+    @Test void failedPreviewInvalidatesPreviousConfirmation() throws Exception {
+        var a=login(1); String token=preview(a);
+        call(a,post(FAMILY+"/2/preview"),null,403);
+        confirm(a,token,409); assertEquals(0,receipts());
+        String fresh=preview(a); confirm(a,fresh,200); assertEquals(1,receipts());
+    }
+    @Test void newPreviewReplacesPreviousConfirmation() throws Exception {
+        var a=login(1); String old=preview(a); String fresh=preview(a);
+        assertNotEquals(old,fresh); confirm(a,old,409);
+        confirm(a,fresh,200); assertEquals(1,receipts());
+    }
+    @Test void logoutWithoutSessionDoesNotCreateOne() throws Exception {
+        var result=call(null,delete(LOGIN),null,204);
+        assertNull(result.getRequest().getSession(false));
+    }
+
 }
