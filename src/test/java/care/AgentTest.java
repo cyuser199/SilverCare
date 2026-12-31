@@ -71,4 +71,36 @@ class AgentTest {
         },clock);
         assertEquals("ERROR",send(full).state());
     }
+
+    @Test void editInvalidatesConfirmationBeforeNewInput() {
+        var old = send(full);
+        assertEquals("EDIT",send("修改计划").state());
+        assertEquals("INVALID",confirm(old).state());
+        assertTrue(agent.schedule().isEmpty());
+        var review = send("不通知");
+        assertEquals("未通知",confirm(review).card().notification());
+    }
+
+    @Test void scheduleSurvivesRestartAndPreventsDoubleBooking() {
+        var first = send(full);
+        confirm(first);
+        confirm(first);
+        send("重新开始");
+        var conflict = send(full);
+        assertEquals("ASK",conflict.state());
+        // Wednesday is occupied by a demo event, so suggest Thursday.
+        assertTrue(conflict.message().contains("2027-01-07"));
+        confirm(send("2027-01-07"));
+        assertEquals(2,calls);
+        assertEquals(2,agent.schedule().size());
+        assertTrue(new Agent(new DemoTools(),clock).schedule().isEmpty());
+    }
+
+    @Test void cancelledDraftDoesNotEraseCompletedVisits() {
+        confirm(send(full));
+        send("重新开始");
+        send(full.replace("明天","下周二"));
+        send("取消");
+        assertEquals(1,agent.schedule().size());
+    }
 }

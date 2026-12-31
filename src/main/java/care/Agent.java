@@ -19,6 +19,27 @@ public class Agent {
     private final String[] answers = new String[7];
     private UUID token;
     private Card card;
+    // A new conversation clears the draft, not completed visits in this session.
+    private final NavigableMap<LocalDate, Card> visits = new TreeMap<>();
+
+    @GetMapping("/api/agent/schedule")
+    public synchronized List<Card> schedule() {
+        return List.copyOf(visits.values());
+    }
+
+    private boolean occupied(LocalDate day) {
+        return visits.containsKey(day) || tools.conflict(day);
+    }
+
+    private String nextOption(Plan plan) {
+        for (int offset = 1; offset <= 7; offset++) {
+            LocalDate day = plan.date().plusDays(offset);
+            Plan option = new Plan(plan.hospital(), plan.department(), day, plan.flexible(),
+                    plan.accompany(), plan.remind(), plan.recipient());
+            if (!occupied(day) && tools.available(option)) return "可改选 " + day + "。";
+        }
+        return "随后七天也没有可用时段。";
+    }
     private int pending;
     private boolean stopped;
 
@@ -74,10 +95,10 @@ public class Agent {
             } else answers[2] = date;
         }
         if (pending >= 3 && pending <= 5) {
-            if (text.matches("是|好|可以|接受|需要|要")) answers[pending] = "是";
-            if (text.matches("否|不|不行|不可以|不接受|不需要|不要")) answers[pending] = "否";
+            if (text.matches("是|好|可以|接受|需要|要|好的|是的")) answers[pending] = "是";
+            if (text.matches("否|不|不行|不可以|不接受|不需要|不要|不用")) answers[pending] = "否";
         }
-        for (String part : text.split("[，。；,、 ]+")) {
+        for (String part : text.replace("但", "，").split("[，。；,、 ]+")) {
             boolean no = part.matches(".*(不用|不要|无需|不需要|不接受|不想|不提醒|不通知|不陪同).*");
             if (part.contains("接受其他日期")) answers[3] = no ? "否" : "是";
             if (part.contains("陪同")) answers[4] = no ? "否" : "是";
@@ -112,6 +133,10 @@ public class Agent {
             reset();
             return say("CANCELLED","已取消本次计划，未执行预约、提醒或通知。");
         }
+        if (text.equals("修改计划") && request.confirm() == null) {
+            token = null;
+            return say("EDIT", "请告诉我想改哪一项，例如“改到下周四”或“不通知”。");
+        }
         if (request.confirm() != null) {
             if (!text.isEmpty() || !request.confirm().equals(token))
                 return say("INVALID","确认已失效，请重新查看计划。");
@@ -129,15 +154,16 @@ public class Agent {
                 "是".equals(answers[4]),"是".equals(answers[5]),answers[6]);
         try {
             boolean available = tools.available(plan);
-            if (!available || tools.conflict(day)) {
+            if (!available || occupied(day)) {
                 token = null;
                 String reason = available ? "当天已有日程冲突。" : "当天没有号源。";
-                if (plan.flexible()) reason += "可尝试 " + day.plusDays(1) + "。";
+                if (plan.flexible()) reason += nextOption(plan);
                 return ask(2, reason);
             }
             if (request.confirm() != null) {
                 token = null;
                 card = tools.execute(plan, request.confirm());
+                visits.put(day, card);
                 return new Reply("DONE","模拟办理完成。",plan,null,card);
             }
             String summary = "将模拟预约" + plan.hospital() + plan.department() + "，" + day

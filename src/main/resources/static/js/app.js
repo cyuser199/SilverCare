@@ -23,7 +23,7 @@ const ui = {
 };
 
 let token = null;     // REVIEW 返回的一次性令牌
-let lastCard = null;  // 本会话最近一次办理结果（供日程页展示）
+let busy = false;
 let currentView = 'home';
 
 // ---------------- 视图切换 ----------------
@@ -43,14 +43,12 @@ ui.back.onclick = () => showView('home');
 ui.help.onclick = () => { ui.helpBox.hidden = !ui.helpBox.hidden; };
 
 function startFlow() {
-  token = null;
+  ui.input.value = '';
   ui.dialog.hidden = false;
   clearBoxes();
-  setMessage('请描述您的复诊需求，例如“下周二去市一医院心内科复诊”。');
-  showInput(true);
+  send({ text: '重新开始' });
 }
 
-// ---------------- 通用助手 ----------------
 function setMessage(text) { ui.message.textContent = text || ''; }
 
 function showInput(visible) {
@@ -80,6 +78,11 @@ function setBusy(b) {
 
 // ---------------- 发送 ----------------
 async function send(body) {
+  if (busy) return;
+  busy = true;
+  token = null;
+  ui.actions.replaceChildren();
+  showInput(false);
   setBusy(true);
   try {
     const reply = await Api.send(body);
@@ -90,9 +93,15 @@ async function send(body) {
     setMessage('暂时无法确认是否预约成功，请先查看预约记录，或稍后重试。');
     showInput(false);
     clearBoxes();
-    addAction('重试', 'primary', () => send(body));
+    if (body.confirm) {
+      addAction('查看我的日程', 'primary', () => { showView('schedule'); renderSchedule(); });
+    } else {
+      setMessage('网络连接失败，您可以重试。');
+      addAction('重试', 'primary', () => send(body));
+    }
     addAction('重新开始', 'secondary', () => send({ text: '重新开始' }));
   } finally {
+    busy = false;
     setBusy(false);
   }
 }
@@ -103,10 +112,11 @@ function render(r) {
   const state = r.state;
   const msg = r.message || '';
 
-  if (state === 'ASK') {
+  if (state === 'ASK' || state === 'EDIT') {
     ui.dialog.hidden = false;
     setMessage(msg);
     showInput(true);
+    addAction('取消办理', 'secondary', () => send({ text: '取消' }));
     return;
   }
 
@@ -117,7 +127,7 @@ function render(r) {
     renderPlan(r.plan);
     showInput(false);
     addAction('确认并模拟办理', 'primary', () => send({ confirm: token }));
-    addAction('修改计划', 'secondary', () => { showInput(true); ui.input.focus(); });
+    addAction('修改计划', 'secondary', () => send({ text: '修改计划' }));
     addAction('取消办理', 'secondary', () => send({ text: '取消' }));
     return;
   }
@@ -127,7 +137,7 @@ function render(r) {
     ui.dialog.hidden = false;
     setMessage(msg);
     renderCard(r.card);
-    lastCard = r.card;
+
     showInput(false);
     addAction('查看我的日程', 'secondary', () => { showView('schedule'); renderSchedule(); });
     addAction('重新开始', 'primary', () => send({ text: '重新开始' }));
@@ -205,7 +215,7 @@ function renderPlan(plan) {
 }
 
 // ---------------- 复诊事项卡（DONE） ----------------
-function renderCard(card) {
+function renderCard(card, container = ui.cardBox) {
   if (!card) return;
   const rows = [
     ['医院科室', card.plan.hospital + ' · ' + card.plan.department],
@@ -227,7 +237,7 @@ function renderCard(card) {
       .join('')
     + '</div>'
     + '<p>' + tags + '</p>';
-  ui.cardBox.appendChild(box);
+  container.appendChild(box);
 }
 
 function tagOf(text) {
@@ -239,39 +249,44 @@ function tagOf(text) {
 }
 
 // ---------------- 日程页 ----------------
-function renderSchedule() {
+let scheduleRequest = 0;
+async function renderSchedule() {
+  const id = ++scheduleRequest;
   const list = ui.scheduleList;
-  list.innerHTML = '';
-  if (!lastCard) {
-    const empty = document.createElement('div');
-    empty.className = 'card';
-    empty.innerHTML = '<p>您还没有复诊安排。</p>';
-    list.appendChild(empty);
-    const b = document.createElement('button');
-    b.className = 'btn btn-primary btn-block';
-    b.textContent = '开始复诊';
-    b.onclick = () => { showView('home'); startFlow(); };
-    list.appendChild(b);
+  list.textContent = '正在读取日程…';
+  try {
+    const cards = await Api.schedule();
+    if (id !== scheduleRequest) return;
+    list.replaceChildren();
+    if (cards.length) {
+      cards.forEach(card => renderCard(card, list));
+      return;
+    }
+    list.textContent = '本次会话暂无复诊安排。';
+  } catch {
+    if (id !== scheduleRequest) return;
+    list.textContent = '日程读取失败，请稍后重试。';
+    const retry = document.createElement('button');
+    retry.className = 'btn btn-secondary btn-block';
+    retry.textContent = '重新读取';
+    retry.onclick = renderSchedule;
+    list.appendChild(retry);
     return;
   }
-  // 本会话刚办理的事项
-  const box = document.createElement('div');
-  box.className = 'card';
-  box.innerHTML = '<p class="card-title">' + formatDate(lastCard.plan.date) + ' ' + lastCard.time + '</p>'
-    + '<p>' + lastCard.plan.hospital + ' · ' + lastCard.plan.department + '</p>'
-    + '<p>建议 ' + lastCard.departure + ' 出发，请带好 ' + lastCard.materials.join('、') + '</p>'
-    + '<p>' + tagOf(lastCard.notification) + '</p>';
-  list.appendChild(box);
+  const start = document.createElement('button');
+  start.className = 'btn btn-primary btn-block';
+  start.textContent = '开始复诊';
+  start.onclick = () => { showView('home'); startFlow(); };
+  list.appendChild(start);
 }
 
-// ---------------- 家属管理 / 个人中心 ----------------
 function renderFamily() {
   // 演示数据：真实数据由成员五（database-user）提供
   const families = [
     { rel: '女儿', name: '王*丽', phone: '138****1234', accompany: true, notify: true },
     { rel: '儿子', name: '王*强', phone: '139****5678', accompany: false, notify: true },
   ];
-  ui.familyList.innerHTML = '';
+  ui.familyList.textContent = '以下为模拟家属资料，仅供演示。';
   families.forEach((f) => {
     const box = document.createElement('div');
     box.className = 'card';

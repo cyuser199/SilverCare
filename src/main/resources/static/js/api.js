@@ -6,6 +6,11 @@
 // ============================================================================
 
 const Api = {
+  async schedule() {
+    const res = await fetch('/api/agent/schedule', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  },
   /**
    * 发送一条消息。
    * @param {{text?: string, confirm?: string}} body
