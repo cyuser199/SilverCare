@@ -11,10 +11,10 @@ public final class CoordinationModels {
     public enum Transport { WALK, BUS, CAR }
     public enum Action { ADJUST_PLAN, RETRY_NOTIFICATION }
     public enum State { REVIEW, CONFLICT, DONE, INVALID, ERROR }
-    public enum Outcome { CREATED, SENT, NOT_REQUESTED, FAILED }
+    public enum Outcome { CREATED, SENT, NOT_REQUESTED, FAILED, BLOCKED }
 
     public record Plan(String hospital, String department, LocalDateTime appointment, Origin origin,
-                       Transport transport, boolean remind, boolean accompany, String recipient) {}
+                       Transport transport, boolean remind, boolean accompany, String recipient, Long familyId) {}
     public record Family(String relation, String displayName, String maskedContact) {}
     public record Event(String title, LocalDateTime start, LocalDateTime end) {}
     public record Reminder(String title, LocalDateTime time) {}

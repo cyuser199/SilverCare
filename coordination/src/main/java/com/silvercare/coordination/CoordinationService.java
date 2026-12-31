@@ -2,6 +2,9 @@ package com.silvercare.coordination;
 
 import static com.silvercare.coordination.CoordinationModels.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -10,8 +13,10 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import jakarta.servlet.http.HttpSession;
@@ -24,17 +29,15 @@ public class CoordinationService {
     private static final int VISIT_MINUTES = 45;
     private static final int ARRIVAL_BUFFER = 20;
     private static final List<String> MATERIALS = List.of("身份证或社保卡", "既往检查报告", "用药清单");
-    private static final Map<String, Family> AUTHORIZED_FAMILY = Map.of(
-            "女儿", new Family("女儿", "模拟家属甲", "138****1001"),
-            "儿子", new Family("儿子", "模拟家属乙", "139****1002"));
-
     private final Clock clock;
+    private final UserFamilyClient familyClient;
     private final LocalDate seedDay;
     private final List<Event> agenda = new ArrayList<>();
     private final Map<UUID, Delivery> simulatedOutbox = new HashMap<>();
 
-    public CoordinationService(Clock clock) {
+    public CoordinationService(Clock clock, UserFamilyClient familyClient) {
         this.clock = clock;
+        this.familyClient = familyClient;
         seedDay = LocalDate.now(clock).plusDays(1);
         agenda.add(new Event("模拟社区活动", seedDay.atTime(9, 0), seedDay.atTime(10, 0)));
     }
@@ -63,7 +66,7 @@ public class CoordinationService {
                 travelMinutes, ARRIVAL_BUFFER, MATERIALS);
     }
 
-    public synchronized Reply preview(Plan plan, HttpSession session) {
+    public synchronized Reply preview(Plan plan, HttpSession session, String userSession) {
         session.removeAttribute(PENDING);
         String validationError = validate(plan);
         if (validationError != null) {
@@ -79,24 +82,36 @@ public class CoordinationService {
                     null, plan, travel, null, null, conflicts, alternatives(plan, travel), null,
                     List.of(Action.ADJUST_PLAN));
         }
+        UserFamilyClient.Authorization authorization = null;
+        if (plan.familyId() != null) {
+            authorization = familyClient.authorized(plan.familyId(), userSession)
+                    .filter(entry -> plan.recipient().equals(entry.family().relation()))
+                    .orElse(null);
+            if (authorization == null) {
+                return problem(State.ERROR, "无法核实所选家属的通知授权，请重新选择家属或选择不通知。");
+            }
+        }
         UUID token = UUID.randomUUID();
-        Family family = AUTHORIZED_FAMILY.get(plan.recipient());
+        Family family = authorization == null ? null : authorization.family();
         String notificationText = family == null ? null : "%s将于%s在%s%s复诊。%s".formatted(
                 "模拟就诊人", plan.appointment().toString().replace('T', ' '), plan.hospital(), plan.department(),
                 plan.accompany() ? "需要陪同。" : "仅通知复诊安排。");
-        session.setAttribute(PENDING, new Pending(token, plan, travel, notificationText,
+        session.setAttribute(PENDING, new Pending(token, plan, travel, notificationText, authorization,
+                authorization == null ? null : fingerprint(userSession),
                 LocalDateTime.now(clock).plusMinutes(20)));
         return new Reply(State.REVIEW, "请核对日程、出发时间、提醒和家属通知。", token, plan, travel,
                 family, notificationText, List.of(), List.of(), null, List.of(Action.ADJUST_PLAN));
     }
 
-    public synchronized Reply confirm(UUID token, HttpSession session) {
+    public synchronized Reply confirm(UUID token, HttpSession session, String userSession) {
         Completed completed = completed(session).get(token);
         if (completed != null) {
-            return done(completed.card());
+            return sameSession(completed.userSession(), userSession)
+                    ? done(completed.card()) : invalidSession();
         }
         Pending pending = (Pending) session.getAttribute(PENDING);
-        if (token == null || pending == null || !pending.token().equals(token)) {
+        if (token == null || pending == null || !pending.token().equals(token)
+                || !sameSession(pending.userSession(), userSession)) {
             return problem(State.INVALID, "确认已失效，请重新核对计划。");
         }
         session.removeAttribute(PENDING);
@@ -117,21 +132,33 @@ public class CoordinationService {
                 ? List.of(new Reminder("出发提醒", pending.travel().departure()),
                           new Reminder("复诊提醒", plan.appointment().minusMinutes(ARRIVAL_BUFFER)))
                 : List.of();
-        Family recipient = AUTHORIZED_FAMILY.get(plan.recipient());
+        var authorization = pending.authorization();
+        Outcome notification = Outcome.NOT_REQUESTED;
+        Family recipient = null;
+        if (authorization != null) {
+            if (stillAuthorized(plan, authorization, userSession)) {
+                recipient = authorization.family();
+                notification = sendNotification(token, recipient, pending.notificationText());
+            } else {
+                notification = Outcome.BLOCKED;
+            }
+        }
         Card card = new Card(plan, pending.travel(), reminders,
-                plan.remind() ? Outcome.CREATED : Outcome.NOT_REQUESTED, sendNotification(token, recipient, pending.notificationText()), recipient);
-        completed(session).put(token, new Completed(card));
+                plan.remind() ? Outcome.CREATED : Outcome.NOT_REQUESTED, notification, recipient);
+        completed(session).put(token, new Completed(card, authorization, pending.userSession()));
         return done(card);
     }
 
-    public synchronized Reply result(UUID token, HttpSession session) {
+    public synchronized Reply result(UUID token, HttpSession session, String userSession) {
         Completed completed = completed(session).get(token);
         if (completed != null) {
-            return done(completed.card());
+            return sameSession(completed.userSession(), userSession)
+                    ? done(completed.card()) : invalidSession();
         }
         Pending pending = (Pending) session.getAttribute(PENDING);
         LocalDateTime now = LocalDateTime.now(clock);
         if (token != null && pending != null && pending.token().equals(token)
+                && sameSession(pending.userSession(), userSession)
                 && pending.expiresAt().isAfter(now) && pending.travel().departure().isAfter(now)) {
             return new Reply(State.REVIEW, "当前计划尚未办理，请重新核对后确认。", null, pending.plan(),
                     pending.travel(), null, null, List.of(), List.of(), null, List.of(Action.ADJUST_PLAN));
@@ -139,19 +166,49 @@ public class CoordinationService {
         return problem(State.INVALID, "当前会话找不到此次办理结果，请先查看日程。");
     }
 
-    public synchronized Reply retryNotification(UUID token, HttpSession session) {
+    public synchronized Reply retryNotification(UUID token, HttpSession session, String userSession) {
         Completed completed = completed(session).get(token);
         if (completed == null) {
             return problem(State.INVALID, "找不到已确认的计划，请核实办理结果。");
+        }
+        if (!sameSession(completed.userSession(), userSession)) {
+            return invalidSession();
         }
         Card card = completed.card();
         if (card.notification() != Outcome.FAILED) {
             return done(card);
         }
+        boolean authorized = stillAuthorized(card.plan(), completed.authorization(), userSession);
+        Outcome outcome = authorized
+                ? sendNotification(token, card.recipient(), simulatedOutbox.get(token).text()) : Outcome.BLOCKED;
         Card updated = new Card(card.plan(), card.travel(), card.reminders(), card.reminder(),
-                sendNotification(token, card.recipient(), simulatedOutbox.get(token).text()), card.recipient());
-        completed(session).put(token, new Completed(updated));
+                outcome, authorized ? card.recipient() : null);
+        completed(session).put(token, new Completed(updated, completed.authorization(), completed.userSession()));
         return done(updated);
+    }
+
+    private boolean stillAuthorized(Plan plan, UserFamilyClient.Authorization original, String userSession) {
+        return familyClient.authorized(plan.familyId(), userSession).filter(original::equals).isPresent();
+    }
+
+    private static boolean sameSession(String expected, String userSession) {
+        return expected == null || Objects.equals(expected, fingerprint(userSession));
+    }
+
+    private static String fingerprint(String userSession) {
+        if (userSession == null) {
+            return null;
+        }
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(userSession.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private static Reply invalidSession() {
+        return problem(State.INVALID, "用户会话已变化，请重新核对计划。");
     }
 
     private Outcome sendNotification(UUID token, Family recipient, String text) {
@@ -205,9 +262,13 @@ public class CoordinationService {
                 || plan.hospital().length() > 80 || plan.department().length() > 80) {
             return "请填写医院、科室、复诊时间、模拟出发区域和交通方式。";
         }
-        if (plan.recipient() == null || (!"无".equals(plan.recipient())
-                && !AUTHORIZED_FAMILY.containsKey(plan.recipient()))) {
-            return "请选择已授权的模拟家属，或选择不发送通知。";
+        if ("无".equals(plan.recipient())) {
+            if (plan.familyId() != null) {
+                return "选择不通知时请清除家属。";
+            }
+        } else if ((!"女儿".equals(plan.recipient()) && !"儿子".equals(plan.recipient()))
+                || plan.familyId() == null || plan.familyId() <= 0) {
+            return "请选择一位已授权的家属，或选择不发送通知。";
         }
         if (plan.appointment().getSecond() != 0 || plan.appointment().getNano() != 0) {
             return "请将复诊时间填写到分钟。";
@@ -217,7 +278,12 @@ public class CoordinationService {
 
     private static Reply done(Card card) {
         boolean failed = card.notification() == Outcome.FAILED;
-        return new Reply(State.DONE, failed ? "日程已创建，家属通知失败，可单独重试。" : "复诊协同事项已处理。",
+        String message = switch (card.notification()) {
+            case FAILED -> "日程已创建，家属通知失败，可单独重试。";
+            case BLOCKED -> "日程已创建，家属授权已变化或无法核实，本次未发送通知。";
+            default -> "复诊协同事项已处理。";
+        };
+        return new Reply(State.DONE, message,
                 null, null, null, null, null, List.of(), List.of(), card,
                 failed ? List.of(Action.RETRY_NOTIFICATION) : List.of());
     }
@@ -237,7 +303,8 @@ public class CoordinationService {
         return entries;
     }
 
-    private record Pending(UUID token, Plan plan, Travel travel, String notificationText, LocalDateTime expiresAt) {}
+    private record Pending(UUID token, Plan plan, Travel travel, String notificationText,
+                           UserFamilyClient.Authorization authorization, String userSession, LocalDateTime expiresAt) {}
     private record Delivery(Family recipient, String text, Outcome outcome) {}
-    private record Completed(Card card) {}
+    private record Completed(Card card, UserFamilyClient.Authorization authorization, String userSession) {}
 }
