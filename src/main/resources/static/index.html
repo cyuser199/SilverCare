@@ -19,7 +19,7 @@
   <!-- 首页 / 智能对话 -->
   <section id="view-home" class="view">
     <h1 class="page-title">银发暖诊</h1>
-    <p class="lead">今天想办什么？</p>
+    <p class="lead">模拟办理，请勿输入真实个人信息。</p>
 
     <button class="btn btn-primary btn-block" id="btn-start">开始复诊</button>
     <button class="btn btn-secondary btn-block" id="btn-schedule">我的日程</button>
@@ -35,7 +35,7 @@
       <div id="message" class="message" aria-live="polite"></div>
       <div id="plan-box"></div>
       <div id="card-box"></div>
-      <div id="actions"></div>
+
       <form id="form">
         <label class="field-label" for="input">请输入您的需求</label>
         <input id="input" type="text" maxlength="200" autocomplete="off"
@@ -45,13 +45,15 @@
           <button class="btn btn-secondary" type="button" id="btn-voice">语音输入</button>
         </div>
       </form>
+      <div id="actions"></div>
     </div>
   </section>
 
   <!-- 我的日程 -->
   <section id="view-schedule" class="view" hidden>
     <h2 class="page-title">我的日程</h2>
-    <div id="schedule-list"></div>
+    <p class="help">仅显示本次会话的模拟日程，空闲 20 分钟后失效。</p>
+    <div id="schedule-list" aria-live="polite"></div>
   </section>
 
   <!-- 家属管理 / 个人中心 -->
