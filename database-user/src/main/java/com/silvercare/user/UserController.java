@@ -30,7 +30,10 @@ class UserController {
         return service.profile(body.account());
     }
     @DeleteMapping("/session") @ResponseStatus(HttpStatus.NO_CONTENT)
-    void logout(HttpSession s) { s.invalidate(); }
+    void logout(HttpServletRequest req) {
+        var session=req.getSession(false);
+        if(session!=null) session.invalidate();
+    }
     @GetMapping("/me") Profile profile(HttpSession s) { return service.profile(owner(s)); }
     @PutMapping("/me") Profile change(HttpSession s,@Valid @RequestBody ProfileInput body) {
         return service.save(owner(s),body);
@@ -48,7 +51,10 @@ class UserController {
     @DeleteMapping("/family/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove(HttpSession s,@PathVariable long id,@RequestParam long version) { service.remove(owner(s),id,version); }
     @PostMapping("/family/{id}/preview") Preview preview(HttpSession s,@PathVariable long id) {
-        var pending=service.preview(owner(s),id);
+        String uid=owner(s);
+        // 每次重新核对都先作废旧凭据，即使新的预览失败也不能确认旧内容。
+        s.removeAttribute("pending");
+        var pending=service.preview(uid,id);
         s.setAttribute("pending",pending);
         return pending.preview();
     }
