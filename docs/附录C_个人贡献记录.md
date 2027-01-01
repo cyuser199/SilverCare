@@ -66,7 +66,7 @@
 | --- | --- |
 | 基点提交 | `dev` @ `845ad0b`（Merge pull request #8 from cyuser199/feature/agent-flow） |
 | 功能分支 | `feature/testing`（本人账号创建） |
-| 提交作者 | `syfs3414 <syfs3414@users.noreply.github.com>`（杜心语，学号 2405110111；`git config user.name/email` 已固定为本人账号，保证 PR 与提交归属一致） |
+| 提交作者 | `syfs3414 <3414034657@qq.com>`（杜心语，学号 2405110111；该邮箱为 GitHub 账号已验证主邮箱，提交正确关联到本人账号；`git config user.name/email` 已固定，保证 PR 与提交归属一致） |
 | 目标分支 | `dev` |
 | PR | [#9](https://github.com/cyuser199/SilverCare/pull/9)（`feature/testing` → `dev`，标题：`[测试] 第三章测试说明与第四章用户使用手册，含系统级自动化测试`） |
 | 评审要求 | 至少 1 名其他成员评审；评审意见在 PR 对话中逐条回复并保留 |
