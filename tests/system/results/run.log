@@ -1,0 +1,181 @@
+# 系统级测试原始日志 2027-01-01T17:57:11.596988
+# 目标服务：{"agent": "http://127.0.0.1:18087", "appointment": "http://127.0.0.1:18088", "user": "http://127.0.0.1:18089", "coord": "http://127.0.0.1:18090"}
+[agent-A] POST http://127.0.0.1:18087/api/agent body={"text": "2027-01-02 去市一医院眼科复诊，接受其他日期，需要陪同，需要提醒，通知女儿"}
+    -> 200 256.7ms {"state":"REVIEW","message":"将模拟预约市一医院眼科，2027-01-02 09:00。建议 08:00 出发。需要家属陪同。创建复诊及出发提醒。向女儿发送时间与陪同需求。请核对后确认，也可修改或取消。","plan":{"hospital":"市一医院","department":"眼科","date":"2027-01-02","flexible":true,"accompany":true,"remind":true,"recipient":"女儿"},"token":"c5885fe0-5a6b-4ea9-8298-323e36f4e819","card":null}
+    == TC-101 PASS 一句话完成信息收集并生成待确认计划
+[agent-A] GET http://127.0.0.1:18087/api/agent/schedule body=-
+    -> 200 12.6ms []
+    == TC-102 PASS 未确认时不得产生任何办理结果
+[agent-A] POST http://127.0.0.1:18087/api/agent body={"confirm": "8b6ac5e7-2a07-4e60-bf01-902fe81dbed2"}
+    -> 200 4.7ms {"state":"INVALID","message":"确认已失效，请重新查看计划。","plan":null,"token":null,"card":null}
+    == TC-103 PASS 伪造确认令牌被拒绝
+[agent-A] POST http://127.0.0.1:18087/api/agent body={"text": "修改计划"}
+    -> 200 3.3ms {"state":"EDIT","message":"请告诉我想改哪一项，例如“改到下周四”或“不通知”。","plan":null,"token":null,"card":null}
+[agent-A] POST http://127.0.0.1:18087/api/agent body={"confirm": "c5885fe0-5a6b-4ea9-8298-323e36f4e819"}
+    -> 200 3.5ms {"state":"INVALID","message":"确认已失效，请重新查看计划。","plan":null,"token":null,"card":null}
+    == TC-104 PASS 修改计划后原确认令牌失效
+[agent-A] POST http://127.0.0.1:18087/api/agent body={"text": "2027-01-02 去市一医院眼科复诊，接受其他日期，需要陪同，需要提醒，通知女儿"}
+    -> 200 4.4ms {"state":"REVIEW","message":"将模拟预约市一医院眼科，2027-01-02 09:00。建议 08:00 出发。需要家属陪同。创建复诊及出发提醒。向女儿发送时间与陪同需求。请核对后确认，也可修改或取消。","plan":{"hospital":"市一医院","department":"眼科","date":"2027-01-02","flexible":true,"accompany":true,"remind":true,"recipient":"女儿"},"token":"4f148730-c9e3-4169-8e1e-d209c93b0ba9","card":null}
+[agent-A] POST http://127.0.0.1:18087/api/agent body={"confirm": "4f148730-c9e3-4169-8e1e-d209c93b0ba9"}
+    -> 200 9.3ms {"state":"DONE","message":"模拟办理完成。","plan":{"hospital":"市一医院","department":"眼科","date":"2027-01-02","flexible":true,"accompany":true,"remind":true,"recipient":"女儿"},"token":null,"card":{"plan":{"hospital":"市一医院","department":"眼科","date":"2027-01-02","flexible":true,"accompany":true,"remind":true,"recipient":"女儿"},"time":"09:00","departure":"08:00","materials":["身份证","就诊卡","既往病历"],"booking":"模拟预约成功
+[agent-A] GET http://127.0.0.1:18087/api/agent/schedule body=-
+    -> 200 4.3ms [{"plan":{"hospital":"市一医院","department":"眼科","date":"2027-01-02","flexible":true,"accompany":true,"remind":true,"recipient":"女儿"},"time":"09:00","departure":"08:00","materials":["身份证","就诊卡","既往病历"],"booking":"模拟预约成功","reminder":"模拟提醒已创建","notification":"模拟通知已发送给女儿"}]
+    == TC-105 PASS 确认后办理完成并写入当前会话日程
+[agent-A] POST http://127.0.0.1:18087/api/agent body={"confirm": "4f148730-c9e3-4169-8e1e-d209c93b0ba9"}
+    -> 200 3.7ms {"state":"DONE","message":"本次模拟已完成，请勿重复提交。","plan":{"hospital":"市一医院","department":"眼科","date":"2027-01-02","flexible":true,"accompany":true,"remind":true,"recipient":"女儿"},"token":null,"card":{"plan":{"hospital":"市一医院","department":"眼科","date":"2027-01-02","flexible":true,"accompany":true,"remind":true,"recipient":"女儿"},"time":"09:00","departure":"08:00","materials":["身份证","就诊卡","既往病历"],"booking"
+[agent-A] GET http://127.0.0.1:18087/api/agent/schedule body=-
+    -> 200 3.4ms [{"plan":{"hospital":"市一医院","department":"眼科","date":"2027-01-02","flexible":true,"accompany":true,"remind":true,"recipient":"女儿"},"time":"09:00","departure":"08:00","materials":["身份证","就诊卡","既往病历"],"booking":"模拟预约成功","reminder":"模拟提醒已创建","notification":"模拟通知已发送给女儿"}]
+    == TC-106 PASS 同一令牌确认两次只产生一次办理结果
+[agent-emergency] POST http://127.0.0.1:18087/api/agent body={"text": "我胸痛"}
+    -> 200 4.0ms {"state":"STOP","message":"请立即联系当地急救服务或寻求身边人员帮助。普通预约已暂停。","plan":null,"token":null,"card":null}
+    == TC-107 PASS 出现紧急症状时暂停普通预约并提示求助
+[agent-boundary] POST http://127.0.0.1:18087/api/agent body={"text": "吃什么药"}
+    -> 200 3.9ms {"state":"BOUNDARY","message":"我只协助办理复诊事项。诊断、用药和检查结果请咨询医生。","plan":null,"token":null,"card":null}
+    == TC-108 PASS 诊断用药类问题不进入预约流程
+[agent-past] POST http://127.0.0.1:18087/api/agent body={"text": "2020-01-01 去市一医院眼科，接受其他日期，不需要陪同，不需要提醒，不通知"}
+    -> 200 5.7ms {"state":"ASK","message":"请选择明天或之后的日期。哪天去复诊？请说下周几，或输入年-月-日，例如 2027-01-05。","plan":null,"token":null,"card":null}
+    == TC-109 PASS 过去日期不予受理并要求重新选择
+[agent-no-slot] POST http://127.0.0.1:18087/api/agent body={"text": "2027-01-03 去市一医院眼科复诊，接受其他日期，需要陪同，需要提醒，通知女儿"}
+    -> 200 4.0ms {"state":"ASK","message":"当天没有号源。可改选 2027-01-04。哪天去复诊？请说下周几，或输入年-月-日，例如 2027-01-05。","plan":null,"token":null,"card":null}
+    == TC-132 PASS 当天无号源时说明原因并推荐可改选日期
+[agent-conflict] POST http://127.0.0.1:18087/api/agent body={"text": "2027-01-06 去市一医院眼科复诊，接受其他日期，需要陪同，需要提醒，通知女儿"}
+    -> 200 2.9ms {"state":"ASK","message":"当天已有日程冲突。可改选 2027-01-07。哪天去复诊？请说下周几，或输入年-月-日，例如 2027-01-05。","plan":null,"token":null,"card":null}
+    == TC-133 PASS 当天已有日程时提示冲突并推荐可改选日期
+[agent-B] POST http://127.0.0.1:18087/api/agent body={"confirm": "4f148730-c9e3-4169-8e1e-d209c93b0ba9"}
+    -> 200 3.0ms {"state":"INVALID","message":"确认已失效，请重新查看计划。","plan":null,"token":null,"card":null}
+[agent-B] GET http://127.0.0.1:18087/api/agent/schedule body=-
+    -> 200 1.9ms []
+    == TC-110 PASS 他人会话无法使用本会话的确认令牌
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 3.6ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.3ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.5ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.3ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.2ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 3.2ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.2ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.3ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.4ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.4ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.4ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+[agent-perf] POST http://127.0.0.1:18087/api/agent body={"text": "明天去市一医院眼科复诊"}
+    -> 200 2.8ms {"state":"ASK","message":"如果当天没号，您接受其他日期吗？","plan":null,"token":null,"card":null}
+    == TC-111 PASS 对话接口 12 次采样响应时间达标
+[appointment] GET http://127.0.0.1:18088/api/v1/hospitals?includeDepartments=true body=-
+    -> 200 75.9ms {"success":true,"code":"OK","message":"共查询到 3 家医院","data":{"hospitals":[{"hospitalId":"H001","name":"市第一人民医院","alias":"市一医院,市一院,第一人民医院,市一","level":"三级甲等","address":"城中区人民路120号","phone":"0571-88010001","intro":"综合三甲医院，设心血管内科、内分泌科、神经内科、眼科等专科门诊","departmentCount":4,"departments":[{"departmentId":"D001","name":"心血管内科","location":"门诊楼3层 302诊室"},{"departmentId":"D002","name":"内分泌科","location":"门诊楼2层 210
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 47.0ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+    == TC-112 PASS 按医院、科室、日期查询可预约时段
+[appointment] GET http://127.0.0.1:18088/api/v1/slots/D004-20270102-01 body=-
+    -> 200 6.8ms {"success":true,"code":"OK","message":"查询成功","data":{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼科","location":"门诊楼4层 401诊室","date":"2027-01-02","weekday":"周六","period":"上午","startTime":"08:30","endTime":"09:30","doctor":"林晓梅 主任医师","capacity":6,"booked":2,"remaining":4,"status":"available"}}
+[appointment] POST http://127.0.0.1:18088/api/v1/appointments body={"userId": "Tacb1bc", "patientName": "测试老人", "phone": "13962922126", "hospitalId": "H001", "departmentId": "D004", "slotId": "D004-20270102-01", "confirmId": "CONF-4845614ec96d"}
+    -> 201 133.4ms {"success":true,"code":"OK","message":"预约成功：测试老人 已预约 市第一人民医院 眼科，2027-01-02（周六）上午 08:30-09:30，林晓梅 主任医师，地点 门诊楼4层 401诊室，预约单号 APT-20270101-0001","data":{"appointment":{"appointmentNo":"APT-20270101-0001","userId":"Tacb1bc","patientName":"测试老人","phoneMasked":"139****2126","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼科","location":"门诊楼4层 401诊室","slotId":"D004-202
+[appointment] GET http://127.0.0.1:18088/api/v1/slots/D004-20270102-01 body=-
+    -> 200 4.5ms {"success":true,"code":"OK","message":"查询成功","data":{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼科","location":"门诊楼4层 401诊室","date":"2027-01-02","weekday":"周六","period":"上午","startTime":"08:30","endTime":"09:30","doctor":"林晓梅 主任医师","capacity":6,"booked":3,"remaining":3,"status":"available"}}
+    == TC-113 PASS 预约成功并同步扣减号源余量
+[appointment] POST http://127.0.0.1:18088/api/v1/appointments body={"userId": "Tacb1bc", "patientName": "测试老人", "phone": "13962922126", "hospitalId": "H001", "departmentId": "D004", "slotId": "D004-20270102-02", "confirmId": "CONF-18a6c7199ae1"}
+    -> 409 14.9ms {"success":false,"code":"DUPLICATE_APPOINTMENT","message":"就诊人 测试老人 于 2027-01-02 在眼科已有有效预约（预约单 APT-20270101-0001，08:30-09:30 林晓梅 主任医师），请勿重复提交；如需调整时间请使用改期","data":{"existingAppointment":{"appointmentNo":"APT-20270101-0001","userId":"Tacb1bc","patientName":"测试老人","phoneMasked":"139****2126","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼科","location":"门诊楼4层 401
+    == TC-114 PASS 同一就诊人同日同科室重复预约被拒绝
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-31 body=-
+    -> 400 4.0ms {"success":false,"code":"DATE_OUT_OF_RANGE","message":"仅支持查询今天起 14 天内的号源（最晚 2027-01-14）","data":{"today":"2027-01-01","minDate":"2027-01-01","maxDate":"2027-01-14"}}
+    == TC-115 PASS 超出 14 天窗口的日期被拒绝
+[appointment] POST http://127.0.0.1:18088/api/v1/appointments body={"userId": "Te32499", "patientName": "测试老人", "phone": "12345", "hospitalId": "H001", "departmentId": "D004", "slotId": "D004-20270102-01", "confirmId": "CONF-905b7e9cf52c"}
+    -> 400 10.3ms {"success":false,"code":"VALIDATION_ERROR","message":"参数校验未通过：phone：手机号需为 11 位中国大陆手机号","data":{"errors":["phone：手机号需为 11 位中国大陆手机号"]}}
+    == TC-116 PASS 手机号格式非法时拒绝并提示字段
+[appointment] GET http://127.0.0.1:18088/api/v1/slots/D004-20270102-01 body=-
+    -> 200 4.5ms {"success":true,"code":"OK","message":"查询成功","data":{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼科","location":"门诊楼4层 401诊室","date":"2027-01-02","weekday":"周六","period":"上午","startTime":"08:30","endTime":"09:30","doctor":"林晓梅 主任医师","capacity":6,"booked":3,"remaining":3,"status":"available"}}
+[appointment] POST http://127.0.0.1:18088/api/v1/appointments/APT-20270101-0001/cancel body={"reason": "系统测试复测"}
+    -> 200 18.4ms {"success":true,"code":"OK","message":"取消成功：预约单 APT-20270101-0001 已取消，号源已释放（2027-01-02 08:30-09:30 当前余量 4）","data":{"appointment":{"appointmentNo":"APT-20270101-0001","userId":"Tacb1bc","patientName":"测试老人","phoneMasked":"139****2126","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼科","location":"门诊楼4层 401诊室","slotId":"D004-20270102-01","date":"2027-01-02","we
+[appointment] GET http://127.0.0.1:18088/api/v1/slots/D004-20270102-01 body=-
+    -> 200 2.8ms {"success":true,"code":"OK","message":"查询成功","data":{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼科","location":"门诊楼4层 401诊室","date":"2027-01-02","weekday":"周六","period":"上午","startTime":"08:30","endTime":"09:30","doctor":"林晓梅 主任医师","capacity":6,"booked":2,"remaining":4,"status":"available"}}
+    == TC-117 PASS 取消预约后号源余量恢复并可再次预约
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 4.4ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.7ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.5ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 5.0ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 4.7ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 4.7ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.9ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 4.9ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.3ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 4.9ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.1ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.3ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.2ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.4ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+[appointment] GET http://127.0.0.1:18088/api/v1/slots?hospitalId=H001&departmentId=D004&date=2027-01-02 body=-
+    -> 200 3.2ms {"success":true,"code":"OK","message":"2027-01-02（周六）眼科共 2 个时段可预约，余号 9 个","data":{"hospital":{"hospitalId":"H001","name":"市第一人民医院","level":"三级甲等"},"department":{"departmentId":"D004","name":"眼科","location":"门诊楼4层 401诊室"},"date":"2027-01-02","weekday":"周六","periodFilter":null,"slots":[{"slotId":"D004-20270102-01","hospitalId":"H001","hospitalName":"市第一人民医院","departmentId":"D004","departmentName":"眼
+    == TC-118 PASS 号源查询接口 15 次采样响应时间达标
+[user-001] POST http://127.0.0.1:18089/api/v1/session body={"account": "u_demo_001", "password": "Demo-001!"}
+    -> 200 233.9ms {"name":"王秀兰","phone":"138****0001","version":0}
+[user-001] GET http://127.0.0.1:18089/api/v1/family body=-
+    -> 200 13.8ms [{"id":1,"name":"王晓晴","relation":"女儿","phone":"139****0011","allowed":true,"version":0},{"id":2,"name":"王明远","relation":"儿子","phone":"139****0012","allowed":false,"version":0}]
+    == TC-119 PASS 登录成功并读取本户家属（手机号脱敏）
+[user-wrong-password] POST http://127.0.0.1:18089/api/v1/session body={"account": "u_demo_001", "password": "Wrong-000!"}
+    -> 401 84.7ms {"message":"账号或密码不正确，请核对后重试。"}
+    == TC-120 PASS 错误口令登录失败且不下发会话
+[user-no-guard] POST http://127.0.0.1:18089/api/v1/session body={"account": "u_demo_001", "password": "Demo-001!"}
+    -> 403 10.5ms {"timestamp":"2027-01-01T09:57:13.482+00:00","status":403,"error":"Forbidden","path":"/api/v1/session"}
+    == TC-121 PASS 缺少防护头的写请求被拒绝
+[user-002] POST http://127.0.0.1:18089/api/v1/session body={"account": "u_demo_002", "password": "Demo-002!"}
+    -> 200 67.1ms {"name":"周建安","phone":"138****0002","version":0}
+[user-002] GET http://127.0.0.1:18089/api/v1/family/1 body=-
+    -> 404 16.5ms {"message":"该家属不存在或不可访问，请刷新列表。"}
+    == TC-122 PASS B 户无法读取 A 户的家属资料
+[user-anonymous] GET http://127.0.0.1:18089/api/v1/family body=-
+    -> 401 3.0ms {"message":"请先登录模拟账号。"}
+    == TC-123 PASS 未登录不得读取家属列表
+[user-disabled] POST http://127.0.0.1:18089/api/v1/session body={"account": "u_demo_004", "password": "Demo-004!"}
+    -> 401 67.1ms {"message":"账号或密码不正确，请核对后重试。"}
+    == TC-124 PASS 停用账号登录被拒绝
+[coord-owner] POST http://127.0.0.1:18090/api/coordination/preview body={"hospital": "市第一人民医院", "department": "眼科", "appointment": "2027-01-02T14:30:00", "origin": "NORTH", "transport": "BUS", "remind": true, "accompany": true, "recipient": "女儿", "familyId": 1}
+    -> 200 245.4ms {"state":"REVIEW","message":"请核对日程、出发时间、提醒和家属通知。","token":"61060cff-3f3c-4a75-84fd-8a938f59fa44","plan":{"hospital":"市第一人民医院","department":"眼科","appointment":"2027-01-02T14:30:00","origin":"NORTH","transport":"BUS","remind":true,"accompany":true,"recipient":"女儿","familyId":1},"travel":{"departure":"2027-01-02T13:30:00","travelMinutes":40,"bufferMinutes":20,"materials":["身份证或社保卡","既往检查报告","用药清单"]},
+    == TC-125 PASS 已授权家属可生成出发时间、材料与通知预览
+[coord-owner] GET http://127.0.0.1:18090/api/coordination/schedule?day=2027-01-02 body=-
+    -> 200 10.7ms [{"title":"模拟社区活动","start":"2027-01-02T09:00:00","end":"2027-01-02T10:00:00"}]
+[coord-owner] POST http://127.0.0.1:18090/api/coordination/confirm body={"token": "61060cff-3f3c-4a75-84fd-8a938f59fa44"}
+    -> 200 21.9ms {"state":"DONE","message":"复诊协同事项已处理。","token":null,"plan":null,"travel":null,"recipient":null,"notificationText":null,"conflicts":[],"alternatives":[],"card":{"plan":{"hospital":"市第一人民医院","department":"眼科","appointment":"2027-01-02T14:30:00","origin":"NORTH","transport":"BUS","remind":true,"accompany":true,"recipient":"女儿","familyId":1},"travel":{"departure":"2027-01-02T13:30:00","travelMinutes":
+[coord-owner] GET http://127.0.0.1:18090/api/coordination/schedule?day=2027-01-02 body=-
+    -> 200 3.4ms [{"title":"模拟社区活动","start":"2027-01-02T09:00:00","end":"2027-01-02T10:00:00"},{"title":"市第一人民医院 · 眼科复诊","start":"2027-01-02T13:30:00","end":"2027-01-02T15:15:00"}]
+    == TC-126 PASS 确认后写入 1 条日程、创建 2 条提醒并通知已授权家属
+[coord-owner] POST http://127.0.0.1:18090/api/coordination/confirm body={"token": "61060cff-3f3c-4a75-84fd-8a938f59fa44"}
+    -> 200 4.6ms {"state":"DONE","message":"复诊协同事项已处理。","token":null,"plan":null,"travel":null,"recipient":null,"notificationText":null,"conflicts":[],"alternatives":[],"card":{"plan":{"hospital":"市第一人民医院","department":"眼科","appointment":"2027-01-02T14:30:00","origin":"NORTH","transport":"BUS","remind":true,"accompany":true,"recipient":"女儿","familyId":1},"travel":{"departure":"2027-01-02T13:30:00","travelMinutes":
+[coord-owner] GET http://127.0.0.1:18090/api/coordination/schedule?day=2027-01-02 body=-
+    -> 200 3.7ms [{"title":"模拟社区活动","start":"2027-01-02T09:00:00","end":"2027-01-02T10:00:00"},{"title":"市第一人民医院 · 眼科复诊","start":"2027-01-02T13:30:00","end":"2027-01-02T15:15:00"}]
+    == TC-127 PASS 同一令牌重复确认返回原卡片，日程与提醒不重复写入
+[coord-conflict] POST http://127.0.0.1:18090/api/coordination/preview body={"hospital": "市第一人民医院", "department": "眼科", "appointment": "2027-01-02T09:30:00", "origin": "NORTH", "transport": "BUS", "remind": true, "accompany": true, "recipient": "无", "familyId": null}
+    -> 200 3.7ms {"state":"CONFLICT","message":"复诊或出行与已有日程冲突，请调整时间。备选时间仍需核实号源。","token":null,"plan":{"hospital":"市第一人民医院","department":"眼科","appointment":"2027-01-02T09:30:00","origin":"NORTH","transport":"BUS","remind":true,"accompany":true,"recipient":"无","familyId":null},"travel":{"departure":"2027-01-02T08:30:00","travelMinutes":40,"bufferMinutes":20,"materials":["身份证或社保卡","既往检查报告","用药清单"]},"recipient":null,"n
+    == TC-128 PASS 与既有日程冲突时不生成确认令牌
+[coord-unauthed] POST http://127.0.0.1:18090/api/coordination/preview body={"hospital": "市第一人民医院", "department": "眼科", "appointment": "2027-01-03T14:30:00", "origin": "NORTH", "transport": "BUS", "remind": true, "accompany": true, "recipient": "儿子", "familyId": 2}
+    -> 200 7.7ms {"state":"ERROR","message":"无法核实所选家属的通知授权，请重新选择家属或选择不通知。","token":null,"plan":null,"travel":null,"recipient":null,"notificationText":null,"conflicts":[],"alternatives":[],"card":null,"actions":["ADJUST_PLAN"]}
+    == TC-129 PASS 未授权家属不能作为通知对象
+[coord-anonymous] POST http://127.0.0.1:18090/api/coordination/preview body={"hospital": "市第一人民医院", "department": "眼科", "appointment": "2027-01-03T14:30:00", "origin": "NORTH", "transport": "BUS", "remind": true, "accompany": true, "recipient": "女儿", "familyId": 1}
+    -> 200 2.2ms {"state":"ERROR","message":"无法核实所选家属的通知授权，请重新选择家属或选择不通知。","token":null,"plan":null,"travel":null,"recipient":null,"notificationText":null,"conflicts":[],"alternatives":[],"card":null,"actions":["ADJUST_PLAN"]}
+    == TC-130 PASS 无用户会话时无法核实授权
+[coord-fake-token] POST http://127.0.0.1:18090/api/coordination/confirm body={"token": "2b03f8fd-762d-4c7a-abb6-94d28d883c20"}
+    -> 200 2.4ms {"state":"INVALID","message":"确认已失效，请重新核对计划。","token":null,"plan":null,"travel":null,"recipient":null,"notificationText":null,"conflicts":[],"alternatives":[],"card":null,"actions":["ADJUST_PLAN"]}
+    == TC-131 PASS 协同办理必须携带有效令牌
