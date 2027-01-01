@@ -56,7 +56,7 @@ GUARD = {"X-SilverCare": "1"}
 TOMORROW = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
 DAY_AFTER = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
 TOMORROW_COMPACT = TOMORROW.replace("-", "")
-EXECUTOR = "成员六（syfs3414）"
+EXECUTOR = "杜心语（成员六 / syfs3414）"
 
 
 def next_weekday(target):
