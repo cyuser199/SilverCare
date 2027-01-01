@@ -19,6 +19,7 @@ Thumbs.db
 # 运行日志与本地临时文件（文档目录中归档的日志除外）
 *.log
 !appointment/docs/logs/*.log
+!tests/system/results/*.log
 mvn-test*.log
 /server.log
 __pycache__/
