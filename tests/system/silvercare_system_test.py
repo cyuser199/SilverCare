@@ -56,6 +56,29 @@ GUARD = {"X-SilverCare": "1"}
 TOMORROW = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
 DAY_AFTER = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
 TOMORROW_COMPACT = TOMORROW.replace("-", "")
+EXECUTOR = "成员六（syfs3414）"
+
+
+def next_weekday(target):
+    """返回下一个指定星期几的日期（0=周一 … 6=周日）。DemoTools 约定：周日无号、周三有日程冲突。"""
+    today = datetime.date.today()
+    delta = (target - today.weekday()) % 7 or 7
+    return (today + datetime.timedelta(days=delta)).isoformat()
+
+
+NEXT_SUNDAY = next_weekday(6)
+NEXT_WEDNESDAY = next_weekday(2)
+
+
+def next_bookable():
+    """取一个「有号且无冲突」的日期作为办理基准日（周日无号、周三冲突）。"""
+    day = datetime.date.today() + datetime.timedelta(days=1)
+    while day.weekday() in (6, 2):
+        day += datetime.timedelta(days=1)
+    return day.isoformat()
+
+
+BOOKING_DATE = next_bookable()
 FAR_DATE = (datetime.date.today() + datetime.timedelta(days=30)).isoformat()
 
 RESULTS = []
@@ -134,6 +157,7 @@ def record(case_id, requirement, kind, name, steps, expected, actual, passed, el
             "输入与步骤": steps,
             "预期结果": expected,
             "实际结果": actual,
+            "执行人": EXECUTOR,
             "结论": "通过" if passed else "失败",
             "耗时(ms)": f"{elapsed_ms:.1f}",
             "证据定位": evidence or f"results/run.log#L{LOG_FILE.tell()}",
@@ -155,7 +179,7 @@ def unique_patient():
 # ----------------------------------------------------------------------------
 def complete_review(client):
     """用一条口语消息走完信息收集，返回 REVIEW 响应，供确认机制用例复用。"""
-    text = "明天去市一医院眼科复诊，接受其他日期，需要陪同，需要提醒，通知女儿"
+    text = f"{BOOKING_DATE} 去市一医院眼科复诊，接受其他日期，需要陪同，需要提醒，通知女儿"
     status, body, elapsed = client.call("POST", f"{BASE['agent']}/api/agent", {"text": text})
     return status, body, elapsed
 
@@ -172,13 +196,13 @@ def test_agent():
         and body.get("token")
         and plan.get("hospital") == "市一医院"
         and plan.get("department") == "眼科"
-        and plan.get("date") == TOMORROW
+        and plan.get("date") == BOOKING_DATE
         and plan.get("accompany") is True
         and plan.get("remind") is True
         and plan.get("recipient") == "女儿"
     )
     record("TC-101", "FR-01 对话办理（正常）", "正常", "一句话完成信息收集并生成待确认计划",
-           "POST /api/agent {text:明天去市一医院眼科复诊…}",
+           "POST /api/agent {text:去市一医院眼科复诊，给全医院/科室/日期/陪同/提醒/通知对象}",
            "200；state=REVIEW，plan 含医院/科室/日期/陪同/提醒/通知对象，token 非空",
            f"200；state={body.get('state')}，plan={json.dumps(plan, ensure_ascii=False)}，token={'有' if body.get('token') else '无'}",
            passed, elapsed)
@@ -231,9 +255,9 @@ def test_agent():
            f"200；state={body.get('state')}，card.plan={json.dumps(card.get('plan'), ensure_ascii=False)}，日程 {len(schedule) if isinstance(schedule, list) else '?'} 条",
            passed, elapsed)
 
-    # TC-106 幂等：重复提交确认不重复办理
+    # TC-106 幂等：同一令牌确认两次只办理一次（规范第 6 页示例场景）
     status, body, elapsed = client.call("POST", f"{BASE['agent']}/api/agent",
-                                        {"confirm": str(uuid.uuid4())})
+                                        {"confirm": token})
     status2, schedule, _ = client.call("GET", f"{BASE['agent']}/api/agent/schedule")
     passed = (
         status == 200
@@ -241,10 +265,10 @@ def test_agent():
         and isinstance(schedule, list)
         and len(schedule) == 1
     )
-    record("TC-106", "NFR 重复提交幂等（正常）", "确认机制", "已办理后重复提交不改变结果",
-           "DONE 状态再次 POST /api/agent（含任意 confirm）",
+    record("TC-106", "NFR 重复提交幂等（正常）", "确认机制", "同一令牌确认两次只产生一次办理结果",
+           "DONE 后用同一 token 再提交一次 POST /api/agent {confirm:token}",
            "200；仍返回 DONE 与同一张事项卡；日程条数不变（1 条）",
-           f"200；state={body.get('state')}，日程 {len(schedule) if isinstance(schedule, list) else '?'} 条",
+           f"{status}；state={body.get('state')}，日程 {len(schedule) if isinstance(schedule, list) else '?'} 条",
            passed, elapsed)
 
     # TC-107 异常：紧急词拦截
@@ -275,7 +299,33 @@ def test_agent():
     record("TC-109", "FR-02 日期校验（异常）", "异常", "过去日期不予受理并要求重新选择",
            "POST /api/agent {text:2020-01-01 …}",
            "200；state=ASK，提示请选择明天或之后的日期",
-           f"200；state={body.get('state')}，message={body.get('message')}", passed, elapsed)
+           f"{status}；state={body.get('state')}，message={body.get('message')}", passed, elapsed)
+
+    # TC-132 异常：当天无号源（模拟工具约定周日无号）
+    no_slot = Client("agent-no-slot")
+    status, body, elapsed = no_slot.call(
+        "POST", f"{BASE['agent']}/api/agent",
+        {"text": f"{NEXT_SUNDAY} 去市一医院眼科复诊，接受其他日期，需要陪同，需要提醒，通知女儿"},
+    )
+    message = body.get("message") or ""
+    passed = status == 200 and body.get("state") == "ASK" and "没有号源" in message and "可改选" in message
+    record("TC-132", "FR-03 无号源处理（异常）", "异常", "当天无号源时说明原因并推荐可改选日期",
+           f"POST /api/agent {{text:{NEXT_SUNDAY}（周日）…接受其他日期}}",
+           "200；state=ASK，提示「当天没有号源」并给出可改选日期，不生成令牌",
+           f"{status}；state={body.get('state')}，message={message}", passed, elapsed)
+
+    # TC-133 异常：与已有日程冲突（模拟工具约定周三冲突）
+    conflict_agent = Client("agent-conflict")
+    status, body, elapsed = conflict_agent.call(
+        "POST", f"{BASE['agent']}/api/agent",
+        {"text": f"{NEXT_WEDNESDAY} 去市一医院眼科复诊，接受其他日期，需要陪同，需要提醒，通知女儿"},
+    )
+    message = body.get("message") or ""
+    passed = status == 200 and body.get("state") == "ASK" and "日程冲突" in message
+    record("TC-133", "FR-11 日程冲突处理（异常）", "异常", "当天已有日程时提示冲突并推荐可改选日期",
+           f"POST /api/agent {{text:{NEXT_WEDNESDAY}（周三）…}}",
+           "200；state=ASK，提示「当天已有日程冲突」并给出可改选日期，不生成令牌",
+           f"{status}；state={body.get('state')}，message={message}", passed, elapsed)
 
     # TC-110 访问权限：跨会话令牌不可用，且日程互不可见
     other = Client("agent-B")
@@ -328,14 +378,14 @@ def test_appointment():
         "GET", f"{BASE['appointment']}/api/v1/hospitals?includeDepartments=true")
     hospitals = ((body or {}).get("data") or {}).get("hospitals") or []
     status2, slots_body, elapsed2 = client.call(
-        "GET", f"{BASE['appointment']}/api/v1/slots?hospitalId=H001&departmentId=D004&date={TOMORROW}")
+        "GET", f"{BASE['appointment']}/api/v1/slots?hospitalId=H001&departmentId=D004&date={BOOKING_DATE}")
     slots = ((slots_body or {}).get("data") or {}).get("slots") or []
     passed = (
         status == 200 and body.get("success") is True and len(hospitals) >= 3
         and status2 == 200 and len(slots) >= 1
     )
     record("TC-112", "FR-01 号源查询（正常）", "正常", "按医院、科室、日期查询可预约时段",
-           f"GET /api/v1/hospitals?includeDepartments=true；GET /api/v1/slots?hospitalId=H001&departmentId=D004&date={TOMORROW}",
+           f"GET /api/v1/hospitals?includeDepartments=true；GET /api/v1/slots?hospitalId=H001&departmentId=D004&date={BOOKING_DATE}",
            "200；返回 3 家医院；眼科当日至少 1 个可约时段",
            f"200；医院 {len(hospitals)} 家；眼科时段 {len(slots)} 个",
            passed, elapsed + elapsed2)
@@ -419,7 +469,7 @@ def test_appointment():
     samples = []
     for _ in range(15):
         _, _, ms = client.call(
-            "GET", f"{BASE['appointment']}/api/v1/slots?hospitalId=H001&departmentId=D004&date={TOMORROW}")
+            "GET", f"{BASE['appointment']}/api/v1/slots?hospitalId=H001&departmentId=D004&date={BOOKING_DATE}")
         samples.append(ms)
     samples.sort()
     p95 = samples[int(len(samples) * 0.95) - 1]
@@ -626,7 +676,8 @@ def test_coordination(owner):
 def write_reports():
     os.makedirs(OUT_DIR, exist_ok=True)
     csv_path = os.path.join(OUT_DIR, "results.csv")
-    fields = ["用例编号", "需求/评分项", "类型", "用例名称", "输入与步骤", "预期结果", "实际结果", "结论", "耗时(ms)", "证据定位"]
+    fields = ["用例编号", "需求/评分项", "类型", "用例名称", "输入与步骤", "预期结果",
+              "实际结果", "结论", "执行人", "耗时(ms)", "证据定位"]
     with open(csv_path, "w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
