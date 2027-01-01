@@ -83,14 +83,16 @@ FAR_DATE = (datetime.date.today() + datetime.timedelta(days=30)).isoformat()
 
 RESULTS = []
 LOG_FILE = None
+LOG_LINES = 0
 
 
 def log(line):
-    """写入证据日志，返回当前日志行号，便于在结果表中定位。"""
-    global LOG_FILE
+    """写入证据日志，返回写入后的真实行号（按写出行数计数，不用字节偏移）。"""
+    global LOG_FILE, LOG_LINES
     LOG_FILE.write(line.rstrip() + "\n")
     LOG_FILE.flush()
-    return LOG_FILE.tell()
+    LOG_LINES += 1
+    return LOG_LINES
 
 
 class Client:
@@ -160,7 +162,7 @@ def record(case_id, requirement, kind, name, steps, expected, actual, passed, el
             "执行人": EXECUTOR,
             "结论": "通过" if passed else "失败",
             "耗时(ms)": f"{elapsed_ms:.1f}",
-            "证据定位": evidence or f"results/run.log#L{LOG_FILE.tell()}",
+            "证据定位": evidence or f"results/run.log#L{LOG_LINES}",
         }
     )
     flag = "PASS" if passed else "FAIL"
@@ -571,6 +573,12 @@ def test_coordination(owner):
             instance.set_cookie("SCUSERSESSION", user_session)
         return instance
 
+    def coord_events(headers_client, day):
+        """查询协同服务当日日程条数，用于核对「确认后新增」「重放不重复写入」。"""
+        code, listed, _ = headers_client.call(
+            "GET", f"{BASE['coord']}/api/coordination/schedule?day={day}")
+        return len(listed) if code == 200 and isinstance(listed, list) else -1
+
     client = coord_client("coord-owner")
 
     plan = {
@@ -597,28 +605,44 @@ def test_coordination(owner):
 
     # TC-126 正常：有效令牌确认后写入日程、创建提醒并模拟通知家属
     # 注意：协同服务每次 preview 都会清除上一份待确认记录，因此确认用例紧跟预览执行。
+    events_before = coord_events(client, BOOKING_DATE)
     status, body, elapsed = client.call("POST", f"{BASE['coord']}/api/coordination/confirm",
                                         {"token": token})
     card = (body or {}).get("card") or {}
+    reminders = card.get("reminders") or []
+    titles = [item.get("title") for item in reminders]
+    events_after = coord_events(client, BOOKING_DATE)
     passed = (
         status == 200 and body.get("state") == "DONE"
-        and card.get("notification") in ("SENT", "NOT_REQUESTED")
-        and card.get("reminder") in ("CREATED", "NOT_REQUESTED")
+        and card.get("reminder") == "CREATED"
+        and card.get("notification") == "SENT"
+        and len(reminders) == 2 and "出发提醒" in titles and "复诊提醒" in titles
+        and events_after == events_before + 1
     )
-    record("TC-126", "FR-11 确认办理（正常）", "正常", "确认后生成日程、提醒并模拟通知家属",
-           "POST /api/coordination/confirm {有效 token}",
-           "200；state=DONE，提醒=CREATED，通知=SENT（本人已授权女儿）",
-           f"{status}；state={body.get('state')}，提醒={card.get('reminder')}，通知={card.get('notification')}",
+    record("TC-126", "FR-11 确认办理（正常）", "正常", "确认后写入 1 条日程、创建 2 条提醒并通知已授权家属",
+           "POST /api/coordination/confirm {有效 token}；再 GET /api/coordination/schedule?day=" + BOOKING_DATE,
+           "200；state=DONE，提醒=CREATED 且为「出发提醒」「复诊提醒」2 条，通知=SENT，当日日程数 +1",
+           f"{status}；state={body.get('state')}，提醒={card.get('reminder')}/{len(reminders)} 条 {titles}，"
+           f"通知={card.get('notification')}，日程 {events_before}→{events_after}",
            passed, elapsed)
 
     # TC-127 幂等：同一令牌重复确认不重复写入
     status, body, elapsed = client.call("POST", f"{BASE['coord']}/api/coordination/confirm",
                                         {"token": token})
-    passed = status == 200 and body.get("state") == "DONE"
-    record("TC-127", "NFR 重复确认幂等", "确认机制", "同一令牌重复确认返回原结果",
-           "再次 POST /api/coordination/confirm {同一 token}",
-           "200；state=DONE，返回同一张卡片，日程与提醒不重复",
-           f"{status}；state={body.get('state')}，通知状态={(body.get('card') or {}).get('notification')}",
+    card_again = (body or {}).get("card") or {}
+    events_replay = coord_events(client, BOOKING_DATE)
+    same_card = card_again == card
+    passed = (
+        status == 200 and body.get("state") == "DONE"
+        and same_card
+        and len(card_again.get("reminders") or []) == 2
+        and events_replay == events_after
+    )
+    record("TC-127", "NFR 重复确认幂等", "确认机制", "同一令牌重复确认返回原卡片，日程与提醒不重复写入",
+           "再次 POST /api/coordination/confirm {同一 token}；再 GET /api/coordination/schedule?day=" + BOOKING_DATE,
+           "200；state=DONE，返回与原确认完全相同的 card（含 2 条提醒），当日日程数不变",
+           f"{status}；state={body.get('state')}，卡片一致={same_card}，提醒 {len(card_again.get('reminders') or [])} 条，"
+           f"日程 {events_after}→{events_replay}",
            passed, elapsed)
 
     # TC-128 异常：与既有日程冲突（独立会话，避免影响上面的确认流程）
