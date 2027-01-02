@@ -13,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.WebUtils;
 import static com.silvercare.user.Models.*;
 
 @RestController
@@ -51,22 +52,30 @@ class UserController {
     @DeleteMapping("/family/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove(HttpSession s,@PathVariable long id,@RequestParam long version) { service.remove(owner(s),id,version); }
     @PostMapping("/family/{id}/preview") Preview preview(HttpSession s,@PathVariable long id) {
-        String uid=owner(s);
-        // 每次重新核对都先作废旧凭据，即使新的预览失败也不能确认旧内容。
-        s.removeAttribute("pending");
-        var pending=service.preview(uid,id);
-        s.setAttribute("pending",pending);
-        return pending.preview();
+        synchronized (WebUtils.getSessionMutex(s)) {
+            String uid=owner(s);
+            // 同一会话的预览、取消和确认必须按顺序执行。
+            s.removeAttribute("pending");
+            var pending=service.preview(uid,id);
+            s.setAttribute("pending",pending);
+            return pending.preview();
+        }
     }
     @DeleteMapping("/preview") @ResponseStatus(HttpStatus.NO_CONTENT)
-    void cancel(HttpSession s) { owner(s); s.removeAttribute("pending"); }
+    void cancel(HttpSession s) {
+        synchronized (WebUtils.getSessionMutex(s)) {
+            owner(s); s.removeAttribute("pending");
+        }
+    }
     @PostMapping("/confirm") Map<String,String> confirm(HttpSession s,@Valid @RequestBody Confirmation input) {
-        String uid=owner(s);
-        Pending p=(Pending)s.getAttribute("pending");
-        if(p==null || !p.preview().token().equals(input.token())) throw UserService.expired();
-        s.removeAttribute("pending");
-        service.confirm(uid,p);
-        return Map.of("message","模拟通知已完成，未发送真实短信。");
+        synchronized (WebUtils.getSessionMutex(s)) {
+            String uid=owner(s);
+            Pending p=(Pending)s.getAttribute("pending");
+            if(p==null || !p.preview().token().equals(input.token())) throw UserService.expired();
+            s.removeAttribute("pending");
+            service.confirm(uid,p);
+            return Map.of("message","模拟通知已完成，未发送真实短信。");
+        }
     }
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<?> business(ResponseStatusException ex) {
