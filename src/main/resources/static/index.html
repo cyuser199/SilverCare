@@ -3,69 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>银发暖诊</title>
+<title>银发暖诊 · 智能就医助手</title>
 <link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/assistant.css">
 </head>
 <body>
-
-<header class="topbar">
-  <button class="btn-text" id="btn-back" hidden aria-label="返回首页">‹ 返回</button>
-  <span class="topbar-title">银发暖诊</span>
-  <button class="btn-text" id="btn-help" aria-label="查看帮助">帮助</button>
-</header>
-
-<main class="content">
-
-  <!-- 首页 / 智能对话 -->
-  <section id="view-home" class="view">
-    <h1 class="page-title">银发暖诊</h1>
-    <p class="lead">模拟办理，请勿输入真实个人信息。</p>
-
-    <button class="btn btn-primary btn-block" id="btn-start">开始复诊</button>
-    <button class="btn btn-secondary btn-block" id="btn-schedule">我的日程</button>
-    <button class="btn btn-secondary btn-block" id="btn-family">家属管理</button>
-
-    <div id="help" class="card" hidden>
-      <p class="card-title">使用帮助</p>
-      <p class="help">本页面为演示环境，所有预约、提醒和通知均为模拟，请勿输入真实个人信息。</p>
-      <p class="help">可按提示一步步说明复诊需求，支持文字输入和语音输入。突发胸痛、呼吸困难等紧急情况请立即拨打 120 或联系身边人员。</p>
-    </div>
-
-    <div id="dialog" class="card" hidden>
-      <div id="message" class="message" aria-live="polite"></div>
-      <div id="plan-box"></div>
-      <div id="card-box"></div>
-
-      <form id="form">
-        <label class="field-label" for="input">请输入您的需求</label>
-        <input id="input" type="text" maxlength="200" autocomplete="off"
-               aria-label="输入复诊需求" placeholder="例如：下周二去市一医院心内科复诊">
-        <div class="row">
-          <button class="btn btn-primary" type="submit" id="btn-send">发送</button>
-          <button class="btn btn-secondary" type="button" id="btn-voice">语音输入</button>
-        </div>
-      </form>
-      <div id="actions"></div>
-    </div>
-  </section>
-
-  <!-- 我的日程 -->
-  <section id="view-schedule" class="view" hidden>
-    <h2 class="page-title">我的日程</h2>
-    <p class="help">仅显示本次会话的模拟日程，空闲 20 分钟后失效。</p>
-    <div id="schedule-list" aria-live="polite"></div>
-  </section>
-
-  <!-- 家属管理 / 个人中心 -->
-  <section id="view-family" class="view" hidden>
-    <h2 class="page-title">家属管理</h2>
-    <div id="family-list"></div>
-  </section>
-
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<symbol id="mark" viewBox="0 0 48 48">
+<rect width="48" height="48" rx="15" fill="#125c51"/>
+<circle cx="24" cy="14" r="6.5" fill="#ffcb79"/>
+<path d="M7 20Q22 20 23 38Q9 37 7 20" fill="#b8e6ca"/>
+<path d="M41 20Q26 20 25 38Q39 37 41 20" fill="white"/>
+</symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18m-13 5 3 2 5-5"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M9 14h6m-3-3v6"/></symbol>
+<symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><path d="M8 17h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h12m-3-3 3 3-3 3"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="3"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M8 12h8m-8 4h6"/></symbol>
+</svg>
+<header><div class="bar">
+<div class="brand"><svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>银发暖诊</div>
+<div class="controls"><button id="font" aria-pressed="false">大字</button><button id="btn-help" aria-expanded="false">帮助</button></div>
+</div></header>
+<main>
+<aside id="help" class="card" hidden><strong>如何使用暖诊</strong>
+<p>先说您需要什么，也可以点下方的快捷入口。查日程、估算路程和查看材料不会挂号。预约或邀请家属时，请核对说明再确认。</p>
+<p>仅供课程模拟，不实际挂号或发送消息。请勿输入真实个人资料。需要人工帮助时，请联系家属或医院服务台。</p>
+<button class="btn-text" id="close-help">收起帮助</button></aside>
+<nav aria-label="常用功能">
+<button id="btn-back" hidden>‹ 返回对话</button>
+<button id="btn-start"><span aria-hidden="true">＋</span>新对话</button>
+<button id="btn-schedule"><svg class="icon"><use href="#calendar"/></svg>我的日程</button>
+<button id="btn-family"><svg class="icon"><use href="#people"/></svg>家属管理</button>
+</nav>
+<section id="view-home">
+<div id="welcome">
+<div class="hero"><div><div class="salute">您好，我是暖诊，您的智能就医助手</div>
+<h1>今天有什么可以帮您的？</h1>
+<p>您可以先问一件小事，也可以让我帮您安排复诊。</p></div>
+<svg class="scene" viewBox="0 0 270 170" aria-hidden="true">
+<circle cx="193" cy="68" r="48" fill="#ffcf7d"/>
+<path d="M92 54q4-15 15-10 13-28 34 0 12-3 18 10Z" fill="white"/>
+<path d="M4 160Q87 48 164 99Q215 114 270 50V170H0" fill="#99cbb0"/>
+<path d="M0 145Q42 103 105 133T270 97V170H0" fill="#509786"/>
+<g transform="translate(63 61) rotate(-7 57 45)">
+<rect x="4" y="4" width="111" height="91" rx="14" fill="#246e60"/>
+<rect width="111" height="91" rx="14" fill="#fffdf8"/>
+<path d="M0 24V13Q0 0 14 0H98Q111 0 111 13V24" fill="#157467"/>
+<path d="M24-7V10M87-7V10" stroke="#184e44" stroke-width="8" stroke-linecap="round"/>
+<path d="M37 57l12 12 26-27" fill="none" stroke="#197666" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<path d="M212 170Q200 121 237 92Q244 136 212 170M207 170Q169 151 177 124Q206 131 207 170" fill="#206f60"/>
+</svg></div>
+</div>
+<div id="history" aria-label="对话记录"></div>
+<div id="dialog" hidden>
+<div class="by"><svg width="32" height="32"><use href="#mark"/></svg>暖诊助手</div>
+<div id="message" aria-live="polite"></div>
+<div id="plan-box"></div><div id="card-box"></div><div id="actions"></div>
+</div>
+<form id="form">
+<label for="input">打字或说话都可以</label>
+<textarea id="input" rows="2" maxlength="200" placeholder="比如：明天去医院，要带些什么？"></textarea>
+<div class="compose">
+<button class="btn btn-secondary" type="button" id="btn-voice"><svg class="icon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>语音输入</button>
+<button class="btn btn-primary" type="submit" id="btn-send">发送 <span aria-hidden="true">↑</span></button>
+</div>
+<div class="help" id="voice-status" aria-live="polite"></div>
+</form>
+<div id="examples"><h2>也可以直接选</h2><div class="tasks">
+<button data-intent="帮我预约复诊"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>预约复诊</button>
+<button data-intent="查看最近的就医安排"><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>查看日程</button>
+<button data-intent="规划去医院的路线"><svg class="icon" aria-hidden="true"><use href="#route"/></svg>规划路线</button>
+<button data-intent="看病要带什么材料？"><svg class="icon" aria-hidden="true"><use href="#list"/></svg>准备材料</button>
+<button data-intent="通知家人陪我就诊"><svg class="icon" aria-hidden="true"><use href="#people"/></svg>邀请家人陪诊</button>
+</div></div></section>
+<section id="view-schedule" hidden><h2>我的日程</h2><p class="help">当前会话的模拟安排，空闲 20 分钟后失效。</p><div id="schedule-list" aria-live="polite"></div></section>
+<section id="view-family" hidden><h2>家属管理</h2><div id="family-list"></div></section>
+<footer><span class="lead">本地模拟</span> · 请勿输入真实个人信息</footer>
 </main>
-
-<script src="js/api.js"></script>
-<script src="js/voice.js"></script>
-<script src="js/app.js"></script>
-</body>
-</html>
+<script src="js/api.js"></script><script src="js/voice.js"></script><script src="js/app.js"></script>
+</body></html>

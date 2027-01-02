@@ -19,7 +19,7 @@ const Voice = (() => {
    * 开始语音输入。
    * @param {(text:string)=>void} onResult 识别结果回调
    */
-  function start(onResult) {
+  function start(onResult,onError) {
     if (!supported) {
       // 无语音识别能力时，模拟语音：填入一条示例语句
       onResult(samples[idx % samples.length]);
@@ -31,7 +31,8 @@ const Voice = (() => {
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (e) => onResult(e.results[0][0].transcript);
-    rec.start();
+    rec.onerror = onError;
+    try {rec.start()} catch {onError()}
   }
 
   return { supported, start };
