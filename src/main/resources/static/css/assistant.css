@@ -1,0 +1,69 @@
+body {background:linear-gradient(#f0f6f1,#f7f8f5 680px);min-height:100vh;overflow-wrap:anywhere}
+html.large {font-size:120%}
+header {background:white;border-bottom:1px solid #dae5dd}
+.bar,main {width:min(820px,calc(100% - 36px));margin:auto}
+.bar,.brand,.controls,.by,.compose,nav,nav button,#examples button {display:flex;align-items:center;gap:10px}
+.bar,.compose,#examples button {justify-content:space-between}
+.bar{min-height:80px}.brand{font-weight:bold;font-size:1.6rem;letter-spacing:1px}
+.controls button,nav button,#examples button {background:transparent;border:0;color:var(--brand);min-height:48px;font-weight:600}
+.controls button{font-size:1.125rem;padding:6px 10px}
+.controls [aria-pressed=true]{background:var(--brand);color:white;border-radius:10px}
+.icon{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav{justify-content:space-between;padding:16px 0;gap:4px;flex-wrap:wrap}
+nav button{gap:7px;padding:6px 10px;font-size:1.125rem}
+nav button:hover,.controls button:hover,#examples button:hover{background:#e0eee7;color:#10483e;border-radius:10px}
+.hero{display:flex;align-items:center;position:relative;background:#dfefe6;border-radius:24px;padding:26px 28px;overflow:hidden}
+.hero>div{width:68%;z-index:1}.salute{font-weight:bold;color:#266958}
+h1{font-size:1.95rem;line-height:1.35;margin:6px 0 9px}
+.hero p{margin:0;font-size:1.125rem;max-width:26em}.scene{position:absolute;right:0;bottom:0;width:33%}
+#form{margin:20px 0;background:white;border:1px solid #b8cfc4;border-radius:22px;box-shadow:0 6px 18px #153b3010;padding:19px 22px}
+#form:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+#form label{display:block;font-weight:600}
+textarea{font:inherit;display:block;width:100%;margin:9px 0 16px;background:transparent;border:0;resize:vertical;outline:none;color:#123e38}
+textarea::placeholder{color:#526961}
+.compose{flex-wrap:wrap}.compose .btn{gap:8px;padding:10px 20px}
+#btn-send{min-width:146px}#btn-send span{font-size:1.3rem}
+#examples{margin-top:26px}h2{font-size:1.35rem;margin:10px 0}
+#examples button{font-weight:400;text-align:left;width:100%;background:#fff;border:1px solid #d6e1da;border-radius:14px;padding:14px 20px;margin:10px 0}
+#examples span{font-weight:bold}
+footer,.lead{font-size:1.125rem;color:#50635e;text-align:center;margin:24px 0}
+.by{font-weight:bold;font-size:1.125rem;color:var(--brand)}
+#message,.said{white-space:pre-line;margin:10px 0 18px}
+.mine{background:#d8eee2;border-radius:18px 18px 4px 18px;padding:12px 17px;max-width:88%;width:fit-content;margin:14px 0 18px auto}
+#actions{display:flex;flex-wrap:wrap;gap:10px}#actions .btn{margin:0;width:auto;font-size:1.125rem;padding:10px 16px}
+#actions .btn-primary{width:100%}.card{border:1px solid #d8e4dc}#help{margin-top:18px}
+#help p{margin:6px 0}.detail-value{min-width:0}.card-title{color:var(--brand)}
+#plan-box .card,#card-box .card{border-left:5px solid var(--brand)}
+#family-list .card{margin-top:12px}a{color:var(--brand)}
+@media(max-width:600px){
+.bar,main{width:calc(100% - 28px)}.brand{font-size:1.3rem;gap:6px}.brand svg{width:34px}.bar{min-height:65px;gap:3px}.controls{gap:3px}.controls button{padding:4px}
+nav{padding:9px 0}nav button{padding:4px 2px;gap:4px;font-size:1.125rem}nav .icon{width:20px}
+.hero{padding:18px;border-radius:18px}.hero>div{width:100%}h1{font-size:1.55rem}.hero p{max-width:70%}.scene{width:32%}
+#form{padding:15px;margin:15px 0}.compose .btn{padding:9px 13px;font-size:1.125rem}#btn-send{min-width:100px}
+#examples{margin-top:15px}#examples button{padding:12px 14px}
+}
+@media(max-width:374px){nav button .icon,nav button span,.scene{display:none}.hero p{max-width:none}.compose .btn{flex:auto}.brand{letter-spacing:0}.brand svg{display:none}}
+@media(max-width:320px){.bar{flex-wrap:wrap}.detail-row{flex-wrap:wrap}.detail-value{text-align:left}}
+
+
+#dialog{scroll-margin-top:16px}
+#dialog .card{margin-bottom:15px}
+#actions .btn{min-height:56px}
+#actions .btn:focus-visible,nav button:focus-visible,#examples button:focus-visible{outline:3px solid #b46115}
+#voice-status:empty{display:none}
+@media(max-width:410px){.large nav .icon,.large nav button span{display:none}.large .compose .btn{flex:auto}.large .bar{flex-wrap:wrap}}
+.tasks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+#examples .tasks button{grid-column:span 2;margin:0;justify-content:flex-start;gap:14px;font-weight:600;min-height:64px}
+#examples .tasks button:nth-child(n+4){grid-column:span 3}
+#examples .tasks button:hover{background:#e3f2e9;border-color:#7db09b}
+#examples .tasks .icon{color:#147566}
+#actions .btn{min-height:56px}
+@media(max-width:600px){
+ .tasks{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #examples .tasks button,#examples .tasks button:nth-child(n+4){grid-column:span 1;gap:8px;font-size:1.125rem;padding:10px 12px;min-height:56px}
+ #examples .tasks button:last-child{grid-column:span 2}
+ .salute{font-size:1.125rem}
+ h1{font-size:clamp(1.25rem,6vw,1.55rem)}
+ .hero p{font-size:1.125rem}
+ .large .tasks{display:flex;flex-direction:column}
+}
